@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1116">
+  <meta name="description" content="Panel personal para organizar tus estudios, tareas y gastos.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <title>Mi panel · Organización personal</title>
+  <link rel="stylesheet" href="./css/01-tokens.css">
+  <link rel="stylesheet" href="./css/02-base.css">
+  <link rel="stylesheet" href="./css/03-layout.css">
+  <link rel="stylesheet" href="./css/04-components.css">
+  <link rel="stylesheet" href="./css/05-home.css">
+  <link rel="stylesheet" href="./css/06-records-calendar.css">
+  <link rel="stylesheet" href="./css/07-study.css">
+  <link rel="stylesheet" href="./css/08-other-tools.css">
+  <link rel="stylesheet" href="./css/09-forms.css">
+  <link rel="stylesheet" href="./css/10-responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-slot"></div>
+    <main class="main-area">
+      <div id="header-slot"></div>
+      <div id="app-view" tabindex="-1"></div>
+    </main>
+  </div>
+  <div id="footer-slot"></div>
+  <div id="overlays-slot"></div>
+  <noscript>Este panel necesita JavaScript activado en el navegador.</noscript>
+  <script src="./js/load-components.js"></script>
+</body>
+</html>

@@ -1,0 +1,392 @@
+/* Mi panel: aplicación de una sola página, sin servidor ni dependencias. */
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const appView = $('#app-view');
+const modalRoot = $('#modal-root');
+const today = () => dateKey(new Date());
+const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+const fromKey = (key) => { const [y,m,d]=String(key||today()).split('-').map(Number); return new Date(y,m-1,d,12); };
+const shiftDate = (date, days) => { const next=new Date(date); next.setDate(next.getDate()+days); return next; };
+const id = () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const escapeHtml = (value='') => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const dayName = (date, options={weekday:'long'}) => new Intl.DateTimeFormat('es',options).format(date);
+const monthName = (date, options={month:'long',year:'numeric'}) => new Intl.DateTimeFormat('es',options).format(date);
+const sameMonth = (a,b) => a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth();
+const uid = () => id();
+
+function makeSeed(){
+  const now=new Date(), key=today(), yesterday=dateKey(shiftDate(now,-1)), tomorrow=dateKey(shiftDate(now,1));
+  const subjects=[
+    {id:uid(),name:'Cálculo diferencial',grade:4.4,teacher:'',room:'Salón 201',color:'#7d88ff'},
+    {id:uid(),name:'Física',grade:3.9,teacher:'',room:'Laboratorio 3',color:'#55e2ce'},
+    {id:uid(),name:'Programación',grade:4.6,teacher:'',room:'Aula 305',color:'#c79bff'},
+    {id:uid(),name:'Historia',grade:4.1,teacher:'',room:'Aula 102',color:'#ffb76b'}
+  ];
+  const sub=(name)=>subjects.find(s=>s.name===name)?.id;
+  return {
+    version:1, settings:{name:'Juandy',theme:'dark',currency:'$',country:'',monthlyBudget:1000000}, subjects,
+    tasks:[
+      {id:uid(),title:'Informe de laboratorio',subjectId:sub('Física'),date:tomorrow,priority:'Alta',done:false,details:''},
+      {id:uid(),title:'Taller de Java',subjectId:sub('Programación'),date:key,priority:'Media',done:false,details:''},
+      {id:uid(),title:'Leer capítulo 4',subjectId:sub('Cálculo diferencial'),date:key,priority:'Baja',done:true,details:''},
+      {id:uid(),title:'Enviar resumen',subjectId:sub('Historia'),date:dateKey(shiftDate(now,2)),priority:'Media',done:false,details:''}
+    ],
+    classes:[
+      {id:uid(),subjectId:sub('Cálculo diferencial'),day:1,start:'07:00',end:'08:30',room:'Salón 201'},
+      {id:uid(),subjectId:sub('Física'),day:1,start:'09:00',end:'10:00',room:'Laboratorio 3'},
+      {id:uid(),subjectId:sub('Programación'),day:2,start:'08:00',end:'09:30',room:'Aula 305'},
+      {id:uid(),subjectId:sub('Historia'),day:3,start:'10:00',end:'11:00',room:'Aula 102'},
+      {id:uid(),subjectId:sub('Cálculo diferencial'),day:3,start:'13:00',end:'14:30',room:'Salón 201'},
+      {id:uid(),subjectId:sub('Física'),day:4,start:'09:00',end:'10:30',room:'Laboratorio 3'},
+      {id:uid(),subjectId:sub('Programación'),day:5,start:'07:00',end:'08:30',room:'Aula 305'}
+    ],
+    transactions:[
+      {id:uid(),title:'Apoyo familiar',amount:600000,type:'income',category:'Ingreso',date:key},
+      {id:uid(),title:'Almuerzo',amount:120000,type:'expense',category:'Comida',date:key},
+      {id:uid(),title:'Bus y metro',amount:72000,type:'expense',category:'Transporte',date:key},
+      {id:uid(),title:'Materiales de estudio',amount:54000,type:'expense',category:'Estudio',date:key},
+      {id:uid(),title:'Salida con amigos',amount:38000,type:'expense',category:'Ocio',date:key}
+    ],
+    budgets:{Comida:180000,Transporte:100000,Estudio:120000,Ocio:80000},
+    notes:[
+      {id:uid(),title:'Integrales por sustitución',text:'Fórmulas y ejemplos para repasar antes del parcial.\n\n1. Identificar una función y su derivada.\n2. Sustituir y simplificar.',subjectId:sub('Cálculo diferencial'),favorite:true,updated:key},
+      {id:uid(),title:'Leyes de Newton',text:'Fuerza, masa, aceleración y ejercicios de clase.',subjectId:sub('Física'),favorite:false,updated:yesterday},
+      {id:uid(),title:'Bucles en Java',text:'for, while y cuándo usar cada estructura.',subjectId:sub('Programación'),favorite:false,updated:yesterday}
+    ],
+    habits:[
+      {id:uid(),name:'Tomar agua',target:8,unit:'vasos',logs:{[key]:6}},
+      {id:uid(),name:'Mover el cuerpo',target:30,unit:'min',logs:{[key]:20}},
+      {id:uid(),name:'Estudiar',target:60,unit:'min',logs:{[key]:45}}
+    ],
+    goals:[{id:uid(),name:'Terminar mi panel',current:8,target:12,unit:'tareas'},{id:uid(),name:'Ahorrar para audífonos',current:80000,target:200000,unit:'$'}],
+    wishes:[{id:uid(),name:'Audífonos inalámbricos',target:200000,saved:80000}],
+    reminders:[{id:uid(),title:'Entrega de laboratorio',date:tomorrow,kind:'Entrega'},{id:uid(),title:'Cumpleaños de mamá',date:dateKey(shiftDate(now,6)),kind:'Personal'}],
+    pomodoro:{phase:'focus',remaining:25*60,running:false,endAt:0,sessions:[]}
+  };
+}
+
+const STORAGE_KEY='mi-panel-organizacion-v1';
+let state;
+try { state=JSON.parse(localStorage.getItem(STORAGE_KEY)) || makeSeed(); }
+catch { state=makeSeed(); }
+function save(){ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); updateProfile(); }
+function normalize(){
+  const defaults=makeSeed();
+  state={...defaults,...state,settings:{...defaults.settings,...state.settings},budgets:{...defaults.budgets,...state.budgets},pomodoro:{...defaults.pomodoro,...state.pomodoro}};
+  for(const key of ['tasks','classes','subjects','transactions','notes','habits','goals','wishes','reminders']) if(!Array.isArray(state[key])) state[key]=defaults[key];
+  if(!Array.isArray(state.pomodoro.sessions)) state.pomodoro.sessions=[];
+}
+normalize();
+let currentPage='home', taskFilter='today', calendarMode='month', calendarCursor=new Date(), selectedDate=today(), noteQuery='', globalSearch='';
+let toastTimer;
+const currency=()=>state.settings.currency||'$';
+const money=(value)=>`${currency()} ${Number(value||0).toLocaleString('es-CO')}`;
+const subjectById=(subjectId)=>state.subjects.find(item=>item.id===subjectId);
+const subjectName=(subjectId)=>subjectById(subjectId)?.name||'Personal';
+const byDate=(a,b)=>String(a.date||'').localeCompare(String(b.date||''));
+const taskDateLabel=(key)=>{if(!key)return 'Sin fecha';if(key===today())return 'Hoy';if(key===dateKey(shiftDate(new Date(),1)))return 'Mañana';return new Intl.DateTimeFormat('es',{day:'numeric',month:'short'}).format(fromKey(key));};
+function updateProfile(){
+  const name=state.settings.name?.trim()||'Estudiante';
+  $('#sidebar-name').textContent=name;$('#sidebar-avatar').textContent=name[0].toUpperCase();$('#top-avatar').textContent=name[0].toUpperCase();
+  document.documentElement.dataset.theme=state.settings.theme==='light'?'light':'dark';
+}
+function updateDate(){ const now=new Date();$('#topbar-date').textContent=`${new Intl.DateTimeFormat('es',{weekday:'long',day:'numeric',month:'long'}).format(now)} · ${new Intl.DateTimeFormat('es',{hour:'numeric',minute:'2-digit'}).format(now)}`; }
+function pageHeading(title,subtitle,actions=''){return `<div class="page-heading"><div><h1>${title}</h1><p>${subtitle}</p></div><div class="page-actions">${actions}</div></div>`;}
+function section(title,action='',subtitle=''){return `<div class="section-head"><div><h2>${title}</h2>${subtitle?`<p>${subtitle}</p>`:''}</div>${action}</div>`;}
+function button(label,action,kind='primary',extra=''){return `<button class="btn ${kind}" data-action="${action}" ${extra}>${label}</button>`;}
+function chip(label,kind=''){return `<span class="chip ${kind}">${label}</span>`;}
+function taskCard(task,compact=false){
+  const subject=subjectById(task.subjectId), priority=task.priority==='Alta'?'red':task.priority==='Media'?'':'teal';
+  return `<div class="task-row ${task.done?'done':''}"><button class="task-check ${task.done?'checked':''}" data-action="toggle-task" data-id="${task.id}" aria-label="${task.done?'Marcar pendiente':'Marcar hecha'}"></button><div class="grow"><div class="task-title">${escapeHtml(task.title)}</div><div class="record-meta">${escapeHtml(subject?.name||'Personal')} · ${escapeHtml(taskDateLabel(task.date))}${task.details&&!compact?` · ${escapeHtml(task.details)}`:''}</div></div>${chip(escapeHtml(task.priority||'Media'),priority)}<button class="icon-action" data-action="edit" data-type="task" data-id="${task.id}" aria-label="Editar tarea">✎</button><button class="icon-action" data-action="delete" data-type="task" data-id="${task.id}" aria-label="Borrar tarea">×</button></div>`;
+}
+function progressBar(value,max,color=''){return `<div class="progress ${color}"><span style="width:${Math.max(0,Math.min(100,max?value/max*100:0))}%"></span></div>`;}
+function classListFor(date){return state.classes.filter(item=>Number(item.day)===date.getDay()).sort((a,b)=>a.start.localeCompare(b.start));}
+function classCard(item){const subject=subjectById(item.subjectId);return `<div class="schedule-item"><div class="schedule-time">${escapeHtml(item.start)}<br><span>${escapeHtml(item.end)}</span></div><div class="schedule-body" style="border-color:${subject?.color||'var(--purple)'}"><strong>${escapeHtml(subject?.name||'Clase')}</strong><small>${escapeHtml(item.room||subject?.room||'Aula por confirmar')}</small></div></div>`;}
+
+function homePage(){
+  const name=escapeHtml(state.settings.name||'Estudiante'), date=new Date(), pending=state.tasks.filter(t=>!t.done&&t.date===today()), done=state.tasks.filter(t=>t.done&&t.date===today()), allToday=pending.length+done.length, next=state.tasks.filter(t=>!t.done).sort(byDate)[0];
+  const todaysClasses=classListFor(date), nextClass=todaysClasses.find(c=>c.start>date.toTimeString().slice(0,5))||todaysClasses[0];
+  const monthTx=state.transactions.filter(t=>sameMonth(fromKey(t.date),date)), spent=monthTx.filter(t=>t.type==='expense').reduce((s,t)=>s+Number(t.amount),0), income=monthTx.filter(t=>t.type==='income').reduce((s,t)=>s+Number(t.amount),0), balance=income-spent;
+  const dailyBars=Array.from({length:7},(_,i)=>{const day=shiftDate(date,-6+i),amt=monthTx.filter(t=>t.type==='expense'&&t.date===dateKey(day)).reduce((s,t)=>s+Number(t.amount),0);return {day,amt};});const max=Math.max(1,...dailyBars.map(b=>b.amt));
+  const habit=state.habits[0], habitVal=habit?.logs?.[today()]||0;
+  return `<div class="welcome-row"><span class="avatar">${name[0].toUpperCase()}</span><div class="grow"><h1>Buenas ${date.getHours()<12?'días':date.getHours()<19?'tardes':'noches'}, ${name}</h1><p>${new Intl.DateTimeFormat('es',{weekday:'long',day:'numeric',month:'long'}).format(date)}</p></div><button class="notice" data-page="calendar" aria-label="Abrir calendario">▦</button></div>
+  <label class="search-box"><span>⌕</span><input id="home-search" placeholder="Buscar tareas, notas, gastos…" value="${escapeHtml(globalSearch)}"><button class="icon-action" data-action="search">Buscar</button></label>
+  <div class="card card-accent hero-progress"><div class="donut" style="--pct:${allToday?done.length/allToday*100:0}"><strong>${done.length}/${allToday||0}</strong></div><div><div class="eyebrow">Tu día</div><h2>${allToday?`Vas ${done.length} de ${allToday} tareas`:'Tu día está por empezar'}</h2><p>${next?`Siguiente: ${escapeHtml(next.title)}`:'Agrega una tarea para comenzar'}</p><button class="btn" data-page="tasks">Ver mis tareas</button></div></div>
+  <div class="quick-actions"><button class="quick-action" data-modal="task"><span>☑</span>Tarea</button><button class="quick-action" data-modal="transaction"><span>▣</span>Gasto</button><button class="quick-action" data-modal="note"><span>▤</span>Nota</button><button class="quick-action" data-page="pomodoro"><span>◷</span>Estudiar</button></div>
+  <div class="section">${section('Siguiente clase',`<button class="link-button" data-page="schedule">Horario →</button>`)}${nextClass?`<div class="card class-card"><div class="time-box">${escapeHtml(nextClass.start)}<small>${escapeHtml(nextClass.end)}</small></div><div class="grow"><strong>${escapeHtml(subjectName(nextClass.subjectId))}</strong><div class="record-meta">${escapeHtml(nextClass.room)} · Hoy</div></div>${chip('Clase')}</div>`:`<div class="card empty-state">No tienes clases en tu horario de hoy. ${button('Ver horario','navigate-schedule','secondary','data-page="schedule"')}</div>`}</div>
+  <div class="grid two"><div class="card"><div class="eyebrow">Gastos del mes</div><div class="stat-value">${money(spent)}</div><div class="record-meta">Balance ${money(balance)} · Ingresos ${money(income)}</div><div class="mini-bars">${dailyBars.map(b=>`<i title="${escapeHtml(dayName(b.day,{weekday:'short'}))}: ${money(b.amt)}" style="height:${Math.max(8,b.amt/max*100)}%"></i>`).join('')}</div></div><div class="card"><div class="eyebrow">Hábito de hoy</div><div class="stat-value">${habit?escapeHtml(habit.name):'Crea un hábito'}</div><div class="record-meta">${habit?`${habitVal} de ${habit.target} ${escapeHtml(habit.unit)}`:'Empieza con una rutina pequeña'}</div>${progressBar(habitVal,habit?.target||1)}<button class="link-button" data-page="habits">Ver progreso →</button></div></div>
+  <div class="section">${section('Tareas de hoy',`<button class="link-button" data-page="tasks">Ver todas →</button>`)}<div class="card">${pending.length?pending.slice(0,3).map(t=>taskCard(t,true)).join(''):`<div class="empty-state"><strong>¡Todo al día!</strong>No hay tareas pendientes para hoy.</div>`}</div></div>
+  <div class="section">${section('Espacio de estudio',`<button class="link-button" data-page="study">Abrir →</button>`)}<div class="grid two">${state.subjects.slice(0,2).map(subjectTile).join('')}</div></div>`;
+}
+
+function tasksPage(){
+  const filters=[['today','Hoy'],['pending','Pendientes'],['done','Hechas'],['week','Esta semana']];
+  let tasks=[...state.tasks].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+  if(taskFilter==='today')tasks=tasks.filter(t=>t.date===today());if(taskFilter==='pending')tasks=tasks.filter(t=>!t.done);if(taskFilter==='done')tasks=tasks.filter(t=>t.done);if(taskFilter==='week'){const end=dateKey(shiftDate(new Date(),7));tasks=tasks.filter(t=>t.date>=today()&&t.date<=end);}
+  const groups={};for(const task of tasks){const key=task.date||'Sin fecha';(groups[key]||=[]).push(task);}
+  return `${pageHeading('Tareas y clases','Organiza entregas, pendientes y tu horario.',`<button class="btn secondary" data-page="calendar">▦ Calendario</button><button class="btn" data-modal="task">＋ Nueva tarea</button>`)}
+  <div class="filter-row">${filters.map(([k,l])=>`<button class="filter-pill ${taskFilter===k?'active':''}" data-filter="${k}">${l}</button>`).join('')}<button class="filter-pill" data-page="schedule">Horario semanal →</button></div>
+  <div class="section">${Object.keys(groups).length?Object.entries(groups).map(([date,items])=>`<section class="section"><div class="section-head"><h2>${date==='Sin fecha'?date:date===today()?'Hoy · '+dayName(fromKey(date),{day:'numeric',month:'long'}):dayName(fromKey(date),{weekday:'long',day:'numeric',month:'long'})}</h2><span class="muted tiny">${items.length} tareas</span></div><div class="card">${items.map(t=>taskCard(t)).join('')}</div></section>`).join(''):`<div class="card empty-state"><strong>No hay tareas en este filtro</strong>Agrega una tarea nueva para verla aquí.</div>`}</div>
+  <div class="section">${section('Clases de hoy',`<button class="link-button" data-page="schedule">Editar horario →</button>`)}<div class="card stack">${classListFor(new Date()).length?classListFor(new Date()).map(classCard).join(''):'<div class="empty-state">No hay clases programadas para hoy.</div>'}<button class="btn secondary" data-modal="class">＋ Agregar clase</button></div></div>`;
+}
+
+function moneyPage(){
+  const now=new Date(), month=state.transactions.filter(t=>sameMonth(fromKey(t.date),now)), income=month.filter(t=>t.type==='income').reduce((a,t)=>a+Number(t.amount),0), expenses=month.filter(t=>t.type==='expense').reduce((a,t)=>a+Number(t.amount),0), balance=income-expenses;
+  const categories=['Comida','Transporte','Estudio','Ocio','Otros'];const sums=Object.fromEntries(categories.map(c=>[c,month.filter(t=>t.type==='expense'&&t.category===c).reduce((a,t)=>a+Number(t.amount),0)]));
+  const weeks=Array.from({length:Math.ceil(new Date(now.getFullYear(),now.getMonth()+1,0).getDate()/7)},(_,i)=>{const startDay=i*7+1,endDay=startDay+7,w=month.filter(t=>{const day=fromKey(t.date).getDate();return day>=startDay&&day<endDay;});return {income:w.filter(t=>t.type==='income').reduce((a,t)=>a+Number(t.amount),0),expense:w.filter(t=>t.type==='expense').reduce((a,t)=>a+Number(t.amount),0),label:`Sem ${i+1}`};}); const top=Math.max(1,...weeks.flatMap(w=>[w.income,w.expense]));
+  const transactions=[...month].sort((a,b)=>b.date.localeCompare(a.date));
+  return `${pageHeading('Control de dinero',`${monthName(now)} · registra y revisa tus movimientos.`,`<button class="btn secondary" data-action="edit-budget">Presupuesto</button><button class="btn" data-modal="transaction">＋ Registrar</button>`)}
+  <div class="grid three"><div class="card stat-card"><div class="eyebrow">Disponible este mes</div><div class="stat-value">${money(balance)}</div><div class="record-meta">Ingresos menos gastos</div></div><div class="card stat-card"><div class="eyebrow">Ingresos</div><div class="stat-value" style="color:var(--teal)">${money(income)}</div><div class="record-meta">${month.filter(t=>t.type==='income').length} movimientos</div></div><div class="card stat-card"><div class="eyebrow">Gastos</div><div class="stat-value" style="color:var(--red)">${money(expenses)}</div><div class="record-meta">Presupuesto ${money(state.settings.monthlyBudget)}</div></div></div>
+  <div class="grid two section"><div class="card chart-card">${section('Flujo de dinero','')}<div class="legend"><span><i class="teal"></i>Ingresos</span><span><i></i>Gastos</span></div><div class="bar-chart">${weeks.map(w=>`<div class="bar-pair"><div class="bar income" style="height:${w.income/top*100}%" title="Ingresos ${money(w.income)}"></div><div class="bar" style="height:${w.expense/top*100}%" title="Gastos ${money(w.expense)}"></div><span class="bar-label">${w.label}</span></div>`).join('')}</div></div>
+  <div class="card">${section('Gastos por categoría','')}<div class="stack">${categories.map((c,i)=>{const limit=Number(state.budgets[c]||0);return `<div><div class="row between"><span>${c}</span><span class="muted tiny">${money(sums[c])}${limit?` / ${money(limit)}`:''}</span></div>${progressBar(sums[c],limit||Math.max(expenses,1),i%2?'purple':'')}</div>`}).join('')}</div></div></div>
+  <div class="grid two"><div class="card">${section('Presupuesto mensual',`<button class="link-button" data-action="edit-budget">Editar →</button>`)}<div class="row between"><strong>${money(expenses)} de ${money(state.settings.monthlyBudget)}</strong><span class="muted tiny">${state.settings.monthlyBudget?Math.round(expenses/state.settings.monthlyBudget*100):0}% usado</span></div>${progressBar(expenses,state.settings.monthlyBudget,'purple')}<p class="record-meta">${expenses>state.settings.monthlyBudget?'Has superado el límite que definiste.':`Quedan ${money(Math.max(0,state.settings.monthlyBudget-expenses))} de tu presupuesto.`}</p></div><div class="card">${section('Meta de ahorro','<button class="link-button" data-page="personal">Ver deseos →</button>')}<strong>${escapeHtml(state.wishes[0]?.name||'Crea un deseo')}</strong><p class="record-meta">${state.wishes[0]?`${money(state.wishes[0].saved)} ahorrados de ${money(state.wishes[0].target)}`:'Guarda una meta para empezar a ahorrar.'}</p>${progressBar(state.wishes[0]?.saved||0,state.wishes[0]?.target||1)}</div></div>
+  <div class="section">${section('Movimientos recientes',`<button class="link-button" data-action="export-data">Exportar →</button>`)}<div class="card stack">${transactions.length?transactions.slice(0,12).map(transactionRow).join(''):'<div class="empty-state"><strong>Aún no hay movimientos</strong>Agrega ingresos y gastos para ver tus gráficas.</div>'}</div></div>`;
+}
+function transactionRow(item){const positive=item.type==='income';return `<div class="record-card"><span class="chip ${positive?'teal':'red'}">${positive?'↑':'↓'}</span><div class="record-main"><div class="record-title">${escapeHtml(item.title)}</div><div class="record-meta">${escapeHtml(item.category)} · ${new Intl.DateTimeFormat('es',{day:'numeric',month:'short'}).format(fromKey(item.date))}</div></div><strong style="color:${positive?'var(--teal)':'var(--red)'}">${positive?'+':'−'} ${money(item.amount)}</strong><button class="icon-action" data-action="edit" data-type="transaction" data-id="${item.id}">✎</button><button class="icon-action" data-action="delete" data-type="transaction" data-id="${item.id}">×</button></div>`;}
+
+function notesPage(){
+  const notes=[...state.notes].filter(n=>(!noteSubjectFilter||n.subjectId===noteSubjectFilter)&&`${n.title} ${n.text} ${subjectName(n.subjectId)}`.toLowerCase().includes(noteQuery.toLowerCase())).sort((a,b)=>Number(b.favorite)-Number(a.favorite)||String(b.updated).localeCompare(String(a.updated)));
+  const folders=state.subjects.map(s=>({subject:s,count:state.notes.filter(n=>n.subjectId===s.id).length}));
+  return `${pageHeading('Notas','Apuntes ordenados por materia.','<button class="btn" data-modal="note">＋ Nueva nota</button>')}<label class="search-box"><span>⌕</span><input id="note-search" placeholder="Buscar en títulos y apuntes…" value="${escapeHtml(noteQuery)}"><span class="tiny muted">${notes.length}</span></label>
+  ${section('Carpetas por materia',`<button class="link-button" data-page="subjects">Administrar materias →</button>`)}<div class="grid two">${folders.map(({subject,count})=>`<button class="note-folder" data-action="filter-subject-notes" data-id="${subject.id}" style="text-align:left;color:var(--text);border:0"><span>▤</span><strong>${escapeHtml(subject.name)}</strong><small class="muted">${count} apuntes</small></button>`).join('')}</div>
+  <div class="section">${section('Tus apuntes',`<button class="link-button" data-action="clear-note-filter">Ver todos</button>`)}<div class="stack">${notes.length?notes.map(n=>`<article class="note-preview"><div class="row between"><button class="text-button" data-action="edit" data-type="note" data-id="${n.id}">${escapeHtml(n.title)}</button><div class="row"><button class="icon-action" data-action="toggle-favorite" data-id="${n.id}">${n.favorite?'★':'☆'}</button><button class="icon-action" data-action="edit" data-type="note" data-id="${n.id}">Editar</button><button class="icon-action" data-action="delete" data-type="note" data-id="${n.id}">Borrar</button></div></div><div class="record-meta">${escapeHtml(subjectName(n.subjectId))} · editada ${taskDateLabel(n.updated)}</div><p>${escapeHtml(n.text)}</p></article>`).join(''):'<div class="card empty-state"><strong>No encontramos apuntes</strong>Prueba otra búsqueda o crea una nueva nota.</div>'}</div></div>`;
+}
+
+function subjectTile(subject){return `<button class="subject-tile" data-action="open-subject" data-id="${subject.id}" style="text-align:left;color:var(--text)"><div class="row between"><h3>${escapeHtml(subject.name)}</h3>${chip(`${Number(subject.grade||0).toLocaleString('es-CO')} / 5`,'teal')}</div><p>${escapeHtml(subject.room||'Aula por definir')} · ${state.notes.filter(n=>n.subjectId===subject.id).length} apuntes</p></button>`;}
+function studyPage(){
+  const pending=state.tasks.filter(t=>!t.done).length, notes=[...state.notes].sort((a,b)=>String(b.updated).localeCompare(String(a.updated))).slice(0,3), upcoming=classListFor(new Date()).find(c=>c.start>new Date().toTimeString().slice(0,5))||classListFor(new Date())[0];
+  const average=state.subjects.length?state.subjects.reduce((n,s)=>n+Number(s.grade||0),0)/state.subjects.length:0;
+  return `${pageHeading('Espacio de estudio','Materias, clases, apuntes y progreso en un solo lugar.',`<button class="btn" data-modal="subject">＋ Materia</button>`)}
+  <div class="grid two"><div class="card card-accent stat-card"><div class="eyebrow">Promedio de materias</div><div class="stat-value">${average.toLocaleString('es-CO',{maximumFractionDigits:1})} / 5</div><div class="record-meta">${state.subjects.length} materias activas</div></div><div class="card stat-card"><div class="eyebrow">Tareas pendientes</div><div class="stat-value">${pending}</div><div class="record-meta">Organiza entregas en Tareas</div><button class="link-button" data-page="tasks">Ver tareas →</button></div></div>
+  <div class="section">${section('Mis materias',`<button class="link-button" data-page="subjects">Calificaciones y apuntes →</button>`)}<div class="subject-grid">${state.subjects.slice(0,4).map(subjectTile).join('')||'<div class="card empty-state">Añade una materia para empezar.</div>'}</div></div>
+  <div class="section">${section('Próxima clase',`<button class="link-button" data-page="schedule">Abrir horario →</button>`)}${upcoming?`<div class="card class-card"><div class="time-box">${escapeHtml(upcoming.start)}<small>${escapeHtml(upcoming.end)}</small></div><div class="grow"><strong>${escapeHtml(subjectName(upcoming.subjectId))}</strong><div class="record-meta">${escapeHtml(upcoming.room)} · ${dayName(new Date(),{weekday:'long'})}</div></div>${chip('Clase')}</div>`:'<div class="card empty-state">Agrega clases a tu horario para verlas aquí.</div>'}</div>
+  <div class="grid two"><div class="card">${section('Horario de hoy',`<button class="link-button" data-page="schedule">Ver semana →</button>`)}<div class="stack">${classListFor(new Date()).slice(0,3).map(classCard).join('')||'<p class="muted">No tienes clases hoy.</p>'}</div></div><div class="card">${section('Apuntes recientes',`<button class="link-button" data-page="notes">Ver notas →</button>`)}<div class="stack">${notes.map(n=>`<div><strong>${escapeHtml(n.title)}</strong><div class="record-meta">${escapeHtml(subjectName(n.subjectId))}</div></div>`).join('')||'<p class="muted">Crea tu primer apunte.</p>'}</div></div></div>
+  <div class="section">${section('Esta semana',`<button class="link-button" data-page="calendar">Abrir calendario →</button>`)}<div class="card grid four">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map((d,i)=>{const date=shiftDate(new Date(),i-(new Date().getDay()+6)%7),count=state.tasks.filter(t=>t.date===dateKey(date)&&!t.done).length;return `<div class="note-preview" style="text-align:center"><small class="muted">${d}</small><strong>${date.getDate()}</strong><div class="record-meta">${count?`${count} tarea${count>1?'s':''}`:'—'}</div></div>`}).join('')}</div></div>`;
+}
+
+function subjectsPage(){
+ return `${pageHeading('Materias','Consulta calificaciones, apuntes y datos de cada clase.',`<button class="btn" data-modal="subject">＋ Agregar materia</button>`)}
+ <div class="card card-accent row between"><div><div class="eyebrow">Promedio general</div><div class="stat-value">${(state.subjects.reduce((n,s)=>n+Number(s.grade||0),0)/(state.subjects.length||1)).toLocaleString('es-CO',{maximumFractionDigits:1})} / 5</div></div><span class="muted">${state.subjects.length} materias</span></div>
+ <div class="section">${section('Tus materias','')}<div class="stack">${state.subjects.map(s=>`<article class="card"><div class="row between"><div class="row"><span class="subject-color" style="height:44px;background:${escapeHtml(s.color||'var(--purple)')}"></span><div><h2 style="font-size:19px;margin:0">${escapeHtml(s.name)}</h2><div class="record-meta">${escapeHtml(s.teacher||'Docente sin registrar')} · ${escapeHtml(s.room||'Aula por definir')}</div></div></div><span class="chip teal">${Number(s.grade||0).toLocaleString('es-CO')} / 5</span></div><div class="divider"></div><div class="row between"><span class="muted tiny">${state.notes.filter(n=>n.subjectId===s.id).length} apuntes · ${state.tasks.filter(t=>t.subjectId===s.id&&!t.done).length} tareas pendientes</span><div class="row"><button class="icon-action" data-action="edit" data-type="subject" data-id="${s.id}">Editar</button><button class="icon-action" data-action="delete" data-type="subject" data-id="${s.id}">Borrar</button></div></div></article>`).join('')||'<div class="empty-state">Todavía no has agregado materias.</div>'}</div></div>
+ <div class="section">${section('Calificaciones','')}<div class="card" style="overflow:auto"><table class="grade-table"><thead><tr><th>Materia</th><th>Promedio</th><th>Apuntes</th><th>Acción</th></tr></thead><tbody>${state.subjects.map(s=>`<tr><td>${escapeHtml(s.name)}</td><td class="grade-badge">${Number(s.grade||0).toLocaleString('es-CO')} / 5</td><td>${state.notes.filter(n=>n.subjectId===s.id).length}</td><td><button class="link-button" data-action="edit" data-type="subject" data-id="${s.id}">Editar</button></td></tr>`).join('')}</tbody></table></div></div>`;
+}
+
+function schedulePage(){
+ const day=new Date().getDay(), chosen=Number(scheduleDay??day), classes=state.classes.filter(c=>Number(c.day)===chosen).sort((a,b)=>a.start.localeCompare(b.start));
+ return `${pageHeading('Horario de clases','Consulta tus clases y mantén aulas y horas al día.',`<button class="btn" data-modal="class">＋ Agregar clase</button>`)}<div class="filter-row">${[['Lun',1],['Mar',2],['Mié',3],['Jue',4],['Vie',5],['Sáb',6],['Dom',0]].map(([label,n])=>`<button class="filter-pill ${chosen===n?'active':''}" data-schedule-day="${n}">${label} ${n===day?'· Hoy':''}</button>`).join('')}</div>
+ <div class="section">${section(`${['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][chosen]}`,`<button class="link-button" data-action="toggle-week-view">Ver calendario</button>`)}<div class="card stack">${classes.map(c=>`${classCard(c)}<div class="row" style="justify-content:flex-end;margin-top:-5px"><button class="icon-action" data-action="edit" data-type="class" data-id="${c.id}">Editar</button><button class="icon-action" data-action="delete" data-type="class" data-id="${c.id}">Borrar</button></div>`).join('')||'<div class="empty-state"><strong>Día libre</strong>No hay clases programadas para este día.</div>'}</div></div>
+ <div class="section">${section('Materias del horario',`<button class="link-button" data-page="subjects">Administrar materias →</button>`)}<div class="subject-grid">${[...new Set(state.classes.map(c=>c.subjectId))].map(subjectById).filter(Boolean).map(subjectTile).join('')}</div></div>`;
+}
+let scheduleDay;
+
+function dayEvents(key){
+  const date=fromKey(key), tasks=state.tasks.filter(task=>task.date===key&&!task.done).map(task=>({type:'task',time:'',title:task.title,meta:subjectName(task.subjectId),id:task.id}));
+  const classes=classListFor(date).map(item=>({type:'class',time:item.start,title:subjectName(item.subjectId),meta:item.room,id:item.id}));
+  const reminders=state.reminders.filter(item=>item.date===key).map(item=>({type:item.kind==='Festivo'?'holiday':'reminder',time:'',title:item.title,meta:item.kind,id:item.id}));
+  return [...classes,...tasks,...reminders].sort((a,b)=>a.time.localeCompare(b.time));
+}
+function calendarPage(){
+  const current=new Date(calendarCursor.getFullYear(),calendarCursor.getMonth(),1,12), year=calendarCursor.getFullYear();
+  const monthButtons=`<div class="calendar-toolbar"><div class="row"><button class="icon-button" data-action="calendar-prev" aria-label="Anterior">‹</button><strong style="font-size:19px;text-transform:capitalize">${calendarMode==='year'?year:monthName(current)}</strong><button class="icon-button" data-action="calendar-next" aria-label="Siguiente">›</button></div><div class="tabs"><button class="${calendarMode==='month'?'active':''}" data-calendar-mode="month">Mes</button><button class="${calendarMode==='year'?'active':''}" data-calendar-mode="year">Año</button></div></div>`;
+  let content='';
+  if(calendarMode==='month'){
+    const first=new Date(current.getFullYear(),current.getMonth(),1,12), mondayOffset=(first.getDay()+6)%7, start=shiftDate(first,-mondayOffset);
+    const cells=Array.from({length:42},(_,i)=>shiftDate(start,i));
+    content=`<div class="card"><div class="month-grid">${['L','M','X','J','V','S','D'].map(d=>`<div class="weekday">${d}</div>`).join('')}${cells.map(date=>{const key=dateKey(date),events=dayEvents(key),classes=events.some(e=>e.type==='class'),tasks=events.some(e=>e.type==='task'),holiday=events.some(e=>e.type==='holiday');return `<button class="day-cell ${sameMonth(date,current)?'':'outside'} ${key===today()?'today':''} ${key===selectedDate?'selected':''}" data-calendar-select="${key}">${date.getDate()}<span class="day-dots">${tasks?'<i class="task"></i>':''}${classes?'<i></i>':''}${holiday?'<i class="holiday"></i>':''}</span></button>`}).join('')}</div><div class="divider"></div><div class="legend"><span><i></i>Clases</span><span><i style="background:var(--purple)"></i>Tareas</span><span><i style="background:var(--red)"></i>Festivos y fechas</span></div></div>`;
+  } else {
+    const mNames=Array.from({length:12},(_,i)=>new Intl.DateTimeFormat('es',{month:'short'}).format(new Date(year,i,1)));
+    content=`<div class="year-grid">${mNames.map((name,mi)=>{const first=new Date(year,mi,1,12),offset=(first.getDay()+6)%7,days=new Date(year,mi+1,0).getDate();return `<button class="year-month" data-calendar-month="${mi}"><strong>${name.toUpperCase()}</strong><div class="mini-days">${Array.from({length:42},(_,n)=>{const day=n-offset+1,valid=day>0&&day<=days,key=dateKey(new Date(year,mi,day,12)),has=valid&&dayEvents(key).length>0;return `<span class="${has?'has-event':''}">${valid?day:''}</span>`}).join('')}</div></button>`}).join('')}</div><div class="legend" style="margin-top:12px"><span><i></i>Días con clases o tareas</span><span><i style="background:var(--red)"></i>Fechas personales</span></div>`;
+  }
+  const events=dayEvents(selectedDate);
+  return `${pageHeading('Calendario',`Consulta tareas, clases y fechas importantes de ${year}.`,`<button class="btn" data-modal="reminder">＋ Evento</button>`)}${monthButtons}${content}
+  ${section('Agenda del día',`<button class="link-button" data-action="calendar-today">Ir a hoy</button>`,new Intl.DateTimeFormat('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(fromKey(selectedDate)))}<div class="card stack">${events.length?events.map(e=>`<div class="record-card"><span class="chip ${e.type==='holiday'?'red':e.type==='class'?'teal':''}">${e.type==='class'?'Clase':e.type==='task'?'Tarea':escapeHtml(e.meta)}</span><div class="record-main"><div class="record-title">${escapeHtml(e.title)}</div><div class="record-meta">${escapeHtml(e.time?`${e.time} · `:'')}${escapeHtml(e.meta||'')}</div></div>${e.type==='task'?`<button class="task-check" data-action="toggle-task" data-id="${e.id}" aria-label="Completar tarea"></button>`:''}</div>`).join(''):'<div class="empty-state"><strong>Día sin eventos</strong>Agrega una tarea, clase o recordatorio para esta fecha.</div>'}<div class="row"><button class="btn secondary small" data-modal="task">＋ Tarea</button><button class="btn secondary small" data-modal="class">＋ Clase</button><button class="btn secondary small" data-modal="reminder">＋ Recordatorio</button></div></div>
+  <p class="record-meta">Los festivos se pueden guardar como eventos. La lista oficial depende del país elegido.</p>`;
+}
+
+function streakFor(habit){let streak=0,d=new Date();if((habit.logs?.[today()]||0)<habit.target)d=shiftDate(d,-1);for(let i=0;i<366;i++){const key=dateKey(d);if((habit.logs?.[key]||0)>=habit.target){streak++;d=shiftDate(d,-1);}else break;}return streak;}
+function habitsPage(){
+  const habits=state.habits.map(h=>{const value=Number(h.logs?.[today()]||0);return `<div class="card"><div class="row between"><div><strong>${escapeHtml(h.name)}</strong><div class="record-meta">${value} / ${h.target} ${escapeHtml(h.unit)} · racha ${streakFor(h)} días</div></div><div class="row"><button class="icon-button" data-action="habit-minus" data-id="${h.id}" aria-label="Reducir">−</button><button class="icon-button" data-action="habit-plus" data-id="${h.id}" aria-label="Aumentar">＋</button><button class="icon-action" data-action="edit" data-type="habit" data-id="${h.id}">✎</button><button class="icon-action" data-action="delete" data-type="habit" data-id="${h.id}">×</button></div></div>${progressBar(value,h.target)}</div>`;});
+  const goals=state.goals.map(g=>`<div class="card"><div class="row between"><strong>${escapeHtml(g.name)}</strong><span class="muted tiny">${Math.round((g.current/(g.target||1))*100)}%</span></div><div class="record-meta">${g.unit==='$'?`${money(g.current)} de ${money(g.target)}`:`${g.current} de ${g.target} ${escapeHtml(g.unit)}`}</div>${progressBar(g.current,g.target,'purple')}<div class="row" style="justify-content:flex-end;margin-top:9px"><button class="btn secondary small" data-action="goal-minus" data-id="${g.id}">−</button><button class="btn secondary small" data-action="goal-plus" data-id="${g.id}">＋</button><button class="icon-action" data-action="edit" data-type="goal" data-id="${g.id}">Editar</button><button class="icon-action" data-action="delete" data-type="goal" data-id="${g.id}">Borrar</button></div></div>`);
+  const week=Array.from({length:7},(_,i)=>{const d=shiftDate(new Date(),i-6),complete=state.habits.filter(h=>(h.logs?.[dateKey(d)]||0)>=h.target).length;return `<div style="text-align:center"><span class="habit-day ${state.habits.length&&complete===state.habits.length?'done':''}">${d.getDate()}</span><small class="muted tiny">${new Intl.DateTimeFormat('es',{weekday:'narrow'}).format(d)}</small></div>`;});
+  return `${pageHeading('Hábitos y metas','Registra tus rutinas y avanza a tu ritmo.',`<button class="btn secondary" data-modal="goal">＋ Meta</button><button class="btn" data-modal="habit">＋ Hábito</button>`)}<div class="section">${section('Hábitos de hoy','', 'Pulsa + o − para actualizar el progreso.') }<div class="stack">${habits.join('')||'<div class="card empty-state">Agrega tu primer hábito.</div>'}</div></div>
+  <div class="section">${section('Constancia esta semana','')}<div class="card row between">${week.join('')}</div></div><div class="section">${section('Metas del mes','')}<div class="stack">${goals.join('')||'<div class="card empty-state">Crea una meta para empezar.</div>'}</div></div>`;
+}
+
+let timerInterval;
+function timerRemaining(){const p=state.pomodoro;return p.running?Math.max(0,Math.ceil((p.endAt-Date.now())/1000)):Math.max(0,Number(p.remaining||0));}
+function timerTick(){
+  if(!state.pomodoro.running)return;
+  const remaining=timerRemaining();
+  if(remaining<=0){const wasFocus=state.pomodoro.phase==='focus';if(wasFocus)state.pomodoro.sessions.push({date:today(),minutes:25});state.pomodoro.phase=wasFocus?'break':'focus';state.pomodoro.remaining=wasFocus?5*60:25*60;state.pomodoro.running=false;state.pomodoro.endAt=0;save();if(currentPage==='pomodoro')render();showToast(wasFocus?'¡Bloque terminado! Tómate 5 minutos de descanso.':'Descanso terminado. Cuando quieras, empieza otro bloque.');return;}
+  if(currentPage==='pomodoro'){const el=$('#timer-value');if(el)el.textContent=`${String(Math.floor(remaining/60)).padStart(2,'0')}:${String(remaining%60).padStart(2,'0')}`;const ring=$('#timer-ring');if(ring){const total=state.pomodoro.phase==='focus'?1500:300;ring.style.setProperty('--timer-progress',`${(1-remaining/total)*100}%`);}}
+}
+function pomodoroPage(){
+  const p=state.pomodoro,remaining=timerRemaining(),total=p.phase==='focus'?1500:300,minutes=Math.floor(remaining/60),seconds=remaining%60,selected=state.tasks.find(t=>!t.done);
+  const todaySessions=p.sessions.filter(s=>s.date===today()),mins=todaySessions.reduce((sum,s)=>sum+s.minutes,0);
+  return `${pageHeading('Pomodoro','Un bloque de enfoque a la vez.')}<div class="card card-accent timer-card"><div class="tabs" style="display:inline-flex"><button class="${p.phase==='focus'?'active':''}" data-action="timer-phase" data-phase="focus">Enfoque · 25 min</button><button class="${p.phase==='break'?'active':''}" data-action="timer-phase" data-phase="break">Descanso · 5 min</button></div><div class="timer-ring" id="timer-ring" style="--timer-progress:${(1-remaining/total)*100}%"><div class="timer-value" id="timer-value">${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}</div></div><p class="muted">${p.running?'Sesión en curso':p.phase==='focus'?'Listo para concentrarte':'Tómate un descanso'}</p><div class="row" style="justify-content:center">${button(p.running?'Pausar':'▶ Empezar',p.running?'timer-pause':'timer-start')}${button('Reiniciar','timer-reset','secondary')}</div></div>
+  <div class="section">${section('Vincular a una tarea',`<button class="link-button" data-page="tasks">Elegir tarea →</button>`)}<div class="card">${selected?`<strong>${escapeHtml(selected.title)}</strong><div class="record-meta">${escapeHtml(subjectName(selected.subjectId))} · ${escapeHtml(taskDateLabel(selected.date))}</div>`:'<span class="muted">No hay tareas pendientes.</span>'}</div></div>
+  <div class="section">${section('Tu enfoque de hoy','')}<div class="grid two"><div class="card stat-card"><div class="eyebrow">Bloques completados</div><div class="stat-value">${todaySessions.length}</div></div><div class="card stat-card"><div class="eyebrow">Minutos concentrado</div><div class="stat-value">${mins}</div></div></div></div>
+  <div class="card">${section('Esta semana','')}<div class="mini-bars">${Array.from({length:7},(_,i)=>{const d=shiftDate(new Date(),i-6),m=p.sessions.filter(x=>x.date===dateKey(d)).reduce((a,x)=>a+x.minutes,0);return `<i title="${dayName(d,{weekday:'short'})}: ${m} min" style="height:${Math.max(6,m/Math.max(25,...p.sessions.map(x=>x.minutes))*100)}%"></i>`}).join('')}</div></div>`;
+}
+
+function personalPage(){
+  return `${pageHeading('Personal','Tus deseos y fechas importantes.',`<button class="btn secondary" data-modal="reminder">＋ Fecha</button><button class="btn" data-modal="wish">＋ Deseo</button>`)}<div class="section">${section('Lista de deseos','')}<div class="stack">${state.wishes.map(w=>`<div class="card"><div class="row between"><div><strong>☆ ${escapeHtml(w.name)}</strong><div class="record-meta">Ahorrado ${money(w.saved)} de ${money(w.target)}</div></div><button class="icon-action" data-action="edit" data-type="wish" data-id="${w.id}">Editar</button></div>${progressBar(w.saved,w.target)}<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn secondary small" data-action="wish-add" data-id="${w.id}">＋ Añadir ahorro</button><button class="icon-action" data-action="delete" data-type="wish" data-id="${w.id}">Borrar</button></div></div>`).join('')||'<div class="card empty-state">Añade algo que quieras ahorrar.</div>'}</div></div>
+  <div class="section">${section('Fechas importantes','')}<div class="stack">${[...state.reminders].sort(byDate).map(e=>`<div class="record-card"><span class="chip ${e.kind==='Festivo'?'red':''}">${escapeHtml(e.kind)}</span><div class="record-main"><div class="record-title">${escapeHtml(e.title)}</div><div class="record-meta">${new Intl.DateTimeFormat('es',{weekday:'short',day:'numeric',month:'long',year:'numeric'}).format(fromKey(e.date))} · ${escapeHtml(taskDateLabel(e.date))}</div></div><button class="icon-action" data-action="edit" data-type="reminder" data-id="${e.id}">Editar</button><button class="icon-action" data-action="delete" data-type="reminder" data-id="${e.id}">Borrar</button></div>`).join('')||'<div class="card empty-state">Añade cumpleaños, entregas o festivos.</div>'}</div></div>`;
+}
+
+function settingsPage(){
+  const s=state.settings;
+  return `${pageHeading('Ajustes','Tu panel y tus datos personales.')}<form id="settings-form" class="stack"><div class="card">${section('Perfil','')}<div class="field"><label for="settings-name">Tu nombre</label><input id="settings-name" name="name" value="${escapeHtml(s.name)}" maxlength="40" required></div></div>
+  <div class="card">${section('Apariencia','')}<div class="field"><label for="settings-theme">Tema</label><select id="settings-theme" name="theme"><option value="dark" ${s.theme==='dark'?'selected':''}>Oscuro</option><option value="light" ${s.theme==='light'?'selected':''}>Claro</option></select></div></div>
+  <div class="card">${section('Calendario y dinero','')}<div class="form-grid"><div class="field"><label for="settings-country">País para festivos (opcional)</label><select name="country" id="settings-country"><option value="">Elegir más adelante</option>${['Colombia','México','España','Argentina','Chile','Perú','Estados Unidos','Otro'].map(c=>`<option ${s.country===c?'selected':''}>${c}</option>`).join('')}</select><small class="muted">Puedes agregar festivos como eventos. El calendario aún no carga fechas oficiales automáticamente.</small></div><div class="field"><label for="settings-currency">Moneda</label><select name="currency" id="settings-currency">${[['$','$ (símbolo)'],['COP','COP'],['MXN','MXN'],['EUR','EUR'],['ARS','ARS'],['CLP','CLP'],['PEN','PEN'],['USD','USD']].map(([v,l])=>`<option value="${v}" ${s.currency===v?'selected':''}>${l}</option>`).join('')}</select></div><div class="field full"><label for="settings-budget">Presupuesto mensual general (${escapeHtml(currency())})</label><input id="settings-budget" name="monthlyBudget" type="number" min="0" step="1000" value="${Number(s.monthlyBudget||0)}"></div></div></div>
+  <div class="card">${section('Tus datos','')}<p class="record-meta">La información se guarda en este navegador y no se sincroniza con otros dispositivos. Exporta una copia si quieres conservarla o moverla.</p><div class="row"><button class="btn secondary" type="button" data-action="export-data">⇧ Exportar datos</button><label class="btn secondary" for="import-file">Importar copia</label><input class="hidden" id="import-file" type="file" accept="application/json"></div><details class="section"><summary>Instalar en el celular</summary><p class="record-meta">Abre esta página con HTTPS. En Android, usa el menú del navegador y elige “Instalar app” o “Añadir a pantalla principal”. En iPhone, abre Compartir en Safari y toca “Añadir a pantalla de inicio”.</p></details><div class="divider"></div><button class="btn danger" type="button" data-action="clear-data">Borrar todos mis datos</button></div><button class="btn full" type="submit">Guardar ajustes</button></form>`;
+}
+
+function morePage(){
+ const items=[['study','Estudio','Materias, horario y apuntes','✎'],['schedule','Horario','Clases de la semana','◷'],['subjects','Materias','Notas y calificaciones','▤'],['calendar','Calendario','Año, tareas y festivos','▦'],['notes','Notas','Tus apuntes guardados','▧'],['habits','Hábitos y metas','Rachas y progreso','◉'],['pomodoro','Pomodoro','Enfoque y descansos','◴'],['personal','Personal','Deseos y fechas','☆'],['settings','Ajustes','Tema y tus datos','⚙']];
+ return `${pageHeading('Más herramientas','Tus espacios de organización.')}<div class="more-grid">${items.map(([page,title,sub,icon])=>`<button class="more-tile" data-page="${page}"><span class="more-icon">${icon}</span><strong>${title}</strong><small>${sub}</small></button>`).join('')}</div><div class="section card card-accent"><div class="eyebrow">Resumen de hoy</div><p>${state.tasks.filter(t=>!t.done).length} tareas pendientes · ${classListFor(new Date()).length} clases hoy · ${state.habits.length} hábitos</p><small class="muted">Tus datos se guardan en este navegador.</small></div>`;
+}
+
+function searchPage(){
+ const query=globalSearch.trim().toLowerCase();if(!query)return `${pageHeading('Buscar','Busca en tareas, apuntes y movimientos.')}<label class="search-box"><span>⌕</span><input id="global-search-input" placeholder="Escribe para buscar…" value=""></label><div class="card empty-state">Escribe una palabra para buscar en tu panel.</div>`;
+ const tasks=state.tasks.filter(x=>`${x.title} ${x.details} ${subjectName(x.subjectId)}`.toLowerCase().includes(query));const notes=state.notes.filter(x=>`${x.title} ${x.text} ${subjectName(x.subjectId)}`.toLowerCase().includes(query));const transactions=state.transactions.filter(x=>`${x.title} ${x.category}`.toLowerCase().includes(query));
+ return `${pageHeading(`Resultados para “${escapeHtml(globalSearch)}”`,'Búsqueda en tus datos guardados.')}<label class="search-box"><span>⌕</span><input id="global-search-input" value="${escapeHtml(globalSearch)}"></label><div class="section">${section('Tareas','')}<div class="card stack">${tasks.map(t=>taskCard(t)).join('')||'<span class="muted">Sin coincidencias.</span>'}</div></div><div class="section">${section('Notas','')}<div class="card stack">${notes.map(n=>`<div><strong>${escapeHtml(n.title)}</strong><div class="record-meta">${escapeHtml(subjectName(n.subjectId))}</div></div>`).join('')||'<span class="muted">Sin coincidencias.</span>'}</div></div><div class="section">${section('Movimientos','')}<div class="card stack">${transactions.map(transactionRow).join('')||'<span class="muted">Sin coincidencias.</span>'}</div></div>`;
+}
+
+const collectionFor={task:'tasks',transaction:'transactions',note:'notes',subject:'subjects',class:'classes',habit:'habits',goal:'goals',wish:'wishes',reminder:'reminders'};
+function inputField(name,label,value='',type='text',required=false,full=false,extra=''){
+  return `<div class="field ${full?'full':''}"><label for="field-${name}">${label}</label><input id="field-${name}" name="${name}" type="${type}" value="${escapeHtml(value)}" ${required?'required':''} ${extra}></div>`;
+}
+function selectField(name,label,value,options,full=false){return `<div class="field ${full?'full':''}"><label for="field-${name}">${label}</label><select id="field-${name}" name="${name}">${options.map(([v,l])=>`<option value="${escapeHtml(v)}" ${String(v)===String(value)?'selected':''}>${escapeHtml(l)}</option>`).join('')}</select></div>`;}
+function textareaField(name,label,value='',full=true){return `<div class="field ${full?'full':''}"><label for="field-${name}">${label}</label><textarea id="field-${name}" name="${name}">${escapeHtml(value)}</textarea></div>`;}
+function modalFields(type,item={}){
+  const subjectOptions=[['','Sin materia'],...state.subjects.map(s=>[s.id,s.name])];
+  if(type==='task')return inputField('title','Nombre de la tarea',item.title||'','text',true,true)+inputField('date','Fecha límite',item.date||today(),'date',true)+selectField('subjectId','Materia',item.subjectId||'',subjectOptions)+selectField('priority','Prioridad',item.priority||'Media',[['Baja','Baja'],['Media','Media'],['Alta','Alta']])+textareaField('details','Notas (opcional)',item.details||'');
+  if(type==='transaction')return inputField('title','Descripción',item.title||'','text',true,true)+inputField('amount','Valor',item.amount||'','number',true,false,'min="0" step="100"')+selectField('type','Tipo',item.type||'expense',[['expense','Gasto'],['income','Ingreso']])+selectField('category','Categoría',item.category||'Comida',[['Comida','Comida'],['Transporte','Transporte'],['Estudio','Estudio'],['Ocio','Ocio'],['Ahorro','Ahorro'],['Ingreso','Ingreso'],['Otros','Otros']])+inputField('date','Fecha',item.date||today(),'date',true);
+  if(type==='note')return inputField('title','Título',item.title||'','text',true,true)+selectField('subjectId','Carpeta / materia',item.subjectId||'',subjectOptions,true)+textareaField('text','Tu apunte',item.text||'');
+  if(type==='subject')return inputField('name','Nombre de la materia',item.name||'','text',true,true)+inputField('grade','Promedio (0 a 5)',item.grade??'','number',false)+inputField('teacher','Docente (opcional)',item.teacher||'')+inputField('room','Aula habitual',item.room||'')+inputField('color','Color de la materia',item.color||'#7d88ff','color');
+  if(type==='class')return selectField('subjectId','Materia',item.subjectId||'',subjectOptions,true)+selectField('day','Día',item.day??1,[[1,'Lunes'],[2,'Martes'],[3,'Miércoles'],[4,'Jueves'],[5,'Viernes'],[6,'Sábado'],[0,'Domingo']])+inputField('start','Hora de inicio',item.start||'07:00','time',true)+inputField('end','Hora de fin',item.end||'08:00','time',true)+inputField('room','Salón o lugar',item.room||'','text',false,true);
+  if(type==='habit')return inputField('name','Nombre del hábito',item.name||'','text',true,true)+inputField('target','Meta diaria',item.target||1,'number',true)+inputField('unit','Unidad (vasos, minutos…)',item.unit||'veces','text',true);
+  if(type==='goal')return inputField('name','Nombre de la meta',item.name||'','text',true,true)+inputField('current','Progreso actual',item.current||0,'number',true)+inputField('target','Meta total',item.target||1,'number',true)+inputField('unit','Unidad (o $ para dinero)',item.unit||'tareas','text',true);
+  if(type==='wish')return inputField('name','¿Qué quieres conseguir?',item.name||'','text',true,true)+inputField('target','Precio o meta de ahorro',item.target||'','number',true)+inputField('saved','Ya ahorré',item.saved||0,'number',true);
+  if(type==='reminder')return inputField('title','Título',item.title||'','text',true,true)+inputField('date','Fecha',item.date||today(),'date',true)+selectField('kind','Tipo',item.kind||'Personal',[['Personal','Personal'],['Cumpleaños','Cumpleaños'],['Entrega','Entrega'],['Festivo','Festivo'],['Recordatorio','Recordatorio']]);
+  if(type==='budget')return inputField('monthlyBudget','Presupuesto mensual general',state.settings.monthlyBudget,'number',true,true,'min="0" step="1000"')+['Comida','Transporte','Estudio','Ocio'].map(category=>inputField(`budget-${category}`,`Límite para ${category}`,state.budgets[category]||0,'number',false)).join('');
+  return '';
+}
+function openForm(type,itemId=null){
+  const collection=collectionFor[type],item=itemId&&collection?state[collection].find(record=>record.id===itemId):null;
+  const title=item?`Editar ${({task:'tarea',transaction:'movimiento',note:'nota',subject:'materia',class:'clase',habit:'hábito',goal:'meta',wish:'deseo',reminder:'fecha'})[type]}`:`Agregar ${({task:'tarea',transaction:'movimiento',note:'nota',subject:'materia',class:'clase',habit:'hábito',goal:'meta',wish:'deseo',reminder:'fecha',budget:'presupuesto'})[type]||'elemento'}`;
+  modalRoot.innerHTML=`<div class="modal-backdrop" data-action="close-modal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title">${title}</h2><button class="icon-action" data-action="close-modal" aria-label="Cerrar">✕</button></div><form id="record-form" data-type="${type}" data-id="${item?.id||''}"><div class="form-grid">${modalFields(type,item||{})}</div><div class="form-actions"><button class="btn full" type="submit">Guardar</button><button class="btn secondary" type="button" data-action="close-modal">Cancelar</button></div></form></section></div>`;
+  const first=$('input,select,textarea',modalRoot);if(first&&first.type!=='color')first.focus();
+}
+function quickModal(){
+  modalRoot.innerHTML=`<div class="modal-backdrop" data-action="close-modal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title">¿Qué quieres agregar?</h2><button class="icon-action" data-action="close-modal">✕</button></div><div class="more-grid">${[['task','Tarea','☑'],['transaction','Ingreso o gasto','▣'],['note','Nota','▤'],['reminder','Recordatorio','◷'],['class','Clase','▦']].map(([type,label,icon])=>`<button class="more-tile" data-modal="${type}"><span class="more-icon">${icon}</span><strong>${label}</strong></button>`).join('')}</div></section></div>`;
+}
+function closeModal(){modalRoot.innerHTML='';}
+function showToast(message){const toast=$('#toast');toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2600);}
+function activePageFor(page){if(page==='home')return 'home';if(page==='tasks'||page==='schedule')return 'tasks';if(page==='expenses')return 'expenses';return 'more';}
+function render(){
+  const views={home:homePage,tasks:tasksPage,expenses:moneyPage,notes:notesPage,study:studyPage,subjects:subjectsPage,schedule:schedulePage,calendar:calendarPage,habits:habitsPage,pomodoro:pomodoroPage,personal:personalPage,settings:settingsPage,more:morePage,search:searchPage};
+  appView.innerHTML=(views[currentPage]||homePage)();
+  $$('[data-page]').forEach(node=>{node.classList.toggle('active',node.dataset.page===currentPage||node.dataset.page===activePageFor(currentPage));});
+  updateProfile();
+}
+function go(page){currentPage=page;closeModal();if(page==='calendar'&&calendarMode==='year')calendarCursor=new Date(calendarCursor.getFullYear(),calendarCursor.getMonth(),1,12);if(location.hash!==`#${page}`)history.pushState(null,'',`#${page}`);render();window.scrollTo({top:0,behavior:'smooth'});}
+
+function editItem(type,itemId){if(type==='budget'){openForm('budget');return;}openForm(type,itemId);}
+function removeItem(type,itemId){
+  const collection=collectionFor[type];if(!collection)return;
+  if(!confirm('¿Borrar este elemento?'))return;
+  state[collection]=state[collection].filter(item=>item.id!==itemId);
+  if(type==='subject'){state.tasks.forEach(t=>{if(t.subjectId===itemId)t.subjectId='';});state.notes.forEach(n=>{if(n.subjectId===itemId)n.subjectId='';});state.classes.forEach(c=>{if(c.subjectId===itemId)c.subjectId='';});}
+  save();render();showToast('Elemento borrado.');
+}
+function toggleTask(taskId){const task=state.tasks.find(t=>t.id===taskId);if(!task)return;task.done=!task.done;save();render();showToast(task.done?'Tarea completada.':'Tarea pendiente.');}
+function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`mi-panel-copia-${today()}.json`;a.click();URL.revokeObjectURL(url);showToast('Copia de tus datos descargada.');}
+function importData(file){if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const imported=JSON.parse(reader.result);if(!imported||!Array.isArray(imported.tasks)||!Array.isArray(imported.subjects))throw new Error('Formato');state=imported;normalize();save();render();showToast('Copia importada.');}catch{showToast('No se pudo leer esa copia.');}};reader.readAsText(file);}
+
+function saveForm(event){
+  event.preventDefault();const form=event.currentTarget,type=form.dataset.type,formData=new FormData(form),values=Object.fromEntries(formData.entries());
+  if(type==='budget'){
+    state.settings.monthlyBudget=Math.max(0,Number(values.monthlyBudget||0));for(const category of ['Comida','Transporte','Estudio','Ocio'])state.budgets[category]=Math.max(0,Number(values[`budget-${category}`]||0));
+  }else{
+    const collection=collectionFor[type],recordId=form.dataset.id;
+    if(type==='transaction'||type==='wish'||type==='goal'||type==='habit'||type==='subject')for(const key of ['amount','target','current','saved','grade'])if(values[key]!==undefined&&values[key]!=='')values[key]=Number(values[key]);
+    if(type==='class')values.day=Number(values.day);
+    if(type==='note')values.updated=today();
+    if(type==='task')values.done=state.tasks.find(t=>t.id===recordId)?.done||false;
+    const existing=recordId&&collection?state[collection].find(item=>item.id===recordId):null;
+    if(existing)Object.assign(existing,values);else if(collection)state[collection].push({id:uid(),...values});
+  }
+  save();closeModal();render();showToast(type==='budget'?'Presupuesto guardado.':'Cambios guardados.');
+}
+
+document.addEventListener('click',event=>{
+  const navButton=event.target.closest('[data-page]');if(navButton){go(navButton.dataset.page);return;}
+  const modalChoice=event.target.closest('[data-modal]');if(modalChoice){openForm(modalChoice.dataset.modal);return;}
+  if(event.target.classList.contains('modal-backdrop')){closeModal();return;}
+  const filter=event.target.closest('[data-filter]');if(filter){taskFilter=filter.dataset.filter;render();return;}
+  const scheduleChoice=event.target.closest('[data-schedule-day]');if(scheduleChoice){scheduleDay=Number(scheduleChoice.dataset.scheduleDay);render();return;}
+  const mode=event.target.closest('[data-calendar-mode]');if(mode){calendarMode=mode.dataset.calendarMode;render();return;}
+  const month=event.target.closest('[data-calendar-month]');if(month){calendarCursor=new Date(calendarCursor.getFullYear(),Number(month.dataset.calendarMonth),1,12);calendarMode='month';selectedDate=dateKey(calendarCursor);render();return;}
+  const date=event.target.closest('[data-calendar-select]');if(date){selectedDate=date.dataset.calendarSelect;calendarCursor=fromKey(selectedDate);render();return;}
+  const buttonEl=event.target.closest('[data-action]');if(!buttonEl)return;
+  const {action,type,id:recordId}=buttonEl.dataset;
+  switch(action){
+    case 'open-quick':quickModal();break;
+    case 'close-modal':closeModal();break;
+    case 'search':globalSearch=$('#home-search')?.value.trim()||'';go('search');break;
+    case 'edit':editItem(type,recordId);break;
+    case 'delete':removeItem(type,recordId);break;
+    case 'toggle-task':toggleTask(recordId);break;
+    case 'toggle-favorite':{const note=state.notes.find(n=>n.id===recordId);if(note){note.favorite=!note.favorite;save();render();}break;}
+    case 'filter-subject-notes':noteSubjectFilter=recordId;noteQuery='';currentPage='notes';render();break;
+    case 'clear-note-filter':noteSubjectFilter='';noteQuery='';render();break;
+    case 'calendar-prev':calendarCursor=calendarMode==='year'?new Date(calendarCursor.getFullYear()-1,calendarCursor.getMonth(),1,12):new Date(calendarCursor.getFullYear(),calendarCursor.getMonth()-1,1,12);render();break;
+    case 'calendar-next':calendarCursor=calendarMode==='year'?new Date(calendarCursor.getFullYear()+1,calendarCursor.getMonth(),1,12):new Date(calendarCursor.getFullYear(),calendarCursor.getMonth()+1,1,12);render();break;
+    case 'calendar-today':selectedDate=today();calendarCursor=new Date();render();break;
+    case 'toggle-week-view':calendarCursor=new Date();calendarMode='month';go('calendar');break;
+    case 'edit-budget':openForm('budget');break;
+    case 'habit-plus':case 'habit-minus':{const h=state.habits.find(item=>item.id===recordId);if(h){h.logs[today()]=Math.max(0,Math.min(h.target,Number(h.logs[today()]||0)+(action==='habit-plus'?1:-1)));save();render();}break;}
+    case 'goal-plus':case 'goal-minus':{const g=state.goals.find(item=>item.id===recordId);if(g){const amount=g.unit==='$'?10000:1;g.current=Math.max(0,Math.min(g.target,Number(g.current)+(action==='goal-plus'?amount:-amount)));save();render();}break;}
+    case 'wish-add':editItem('wish',recordId);break;
+    case 'timer-start':state.pomodoro.running=true;state.pomodoro.endAt=Date.now()+Number(state.pomodoro.remaining)*1000;save();render();break;
+    case 'timer-pause':state.pomodoro.remaining=timerRemaining();state.pomodoro.running=false;state.pomodoro.endAt=0;save();render();break;
+    case 'timer-reset':state.pomodoro.running=false;state.pomodoro.endAt=0;state.pomodoro.remaining=state.pomodoro.phase==='focus'?1500:300;save();render();break;
+    case 'timer-phase':state.pomodoro.running=false;state.pomodoro.phase=buttonEl.dataset.phase;state.pomodoro.endAt=0;state.pomodoro.remaining=state.pomodoro.phase==='focus'?1500:300;save();render();break;
+    case 'export-data':exportData();break;
+    case 'clear-data':if(confirm('Se borrarán los datos guardados en este navegador. ¿Continuar?')){state=makeSeed();for(const key of ['tasks','classes','subjects','transactions','notes','habits','goals','wishes','reminders'])state[key]=[];state.budgets={};state.settings.monthlyBudget=0;state.settings.name='';state.pomodoro.sessions=[];save();render();showToast('Datos borrados.');}break;
+  }
+});
+
+document.addEventListener('submit',event=>{
+  if(event.target.id==='record-form'){saveForm(event);return;}
+  if(event.target.id==='settings-form'){
+    event.preventDefault();const values=Object.fromEntries(new FormData(event.target).entries());state.settings.name=values.name.trim();state.settings.theme=values.theme;state.settings.currency=values.currency;state.settings.country=values.country;state.settings.monthlyBudget=Number(values.monthlyBudget||0);save();render();showToast('Ajustes guardados.');return;
+  }
+});
+
+document.addEventListener('input',event=>{
+  if(event.target.id==='note-search'){noteQuery=event.target.value;const cursor=event.target.selectionStart;render();const input=$('#note-search');input?.focus();input?.setSelectionRange(cursor,cursor);}
+  if(event.target.id==='global-search-input'){globalSearch=event.target.value;const cursor=event.target.selectionStart;render();const input=$('#global-search-input');input?.focus();input?.setSelectionRange(cursor,cursor);}
+});
+document.addEventListener('change',event=>{
+  if(event.target.id==='settings-theme'){document.documentElement.dataset.theme=event.target.value==='light'?'light':'dark';}
+  if(event.target.id==='import-file')importData(event.target.files?.[0]);
+});
+$('#search-toggle').addEventListener('click',()=>{globalSearch='';go('search');setTimeout(()=>$('#global-search-input')?.focus(),50);});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&modalRoot.innerHTML)closeModal();});
+let noteSubjectFilter='';
+const originalNotesPage=notesPage;
+notesPage=function(){const html=originalNotesPage();if(!noteSubjectFilter)return html;const subject=subjectById(noteSubjectFilter);noteQuery='';return html.replace('Tus apuntes','Apuntes: '+escapeHtml(subject?.name||'Materia'));};
+
+if(!state.pomodoro.running&&state.pomodoro.remaining<=0){state.pomodoro.phase=state.pomodoro.phase==='focus'?'break':'focus';state.pomodoro.remaining=state.pomodoro.phase==='focus'?1500:300;}
+const validPages=['home','tasks','expenses','notes','study','subjects','schedule','calendar','habits','pomodoro','personal','settings','more','search'];
+if(validPages.includes(location.hash.slice(1)))currentPage=location.hash.slice(1);
+try{if(!localStorage.getItem(STORAGE_KEY))localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}
+updateDate();updateProfile();render();setInterval(updateDate,60_000);timerInterval=setInterval(timerTick,1000);
+window.addEventListener('hashchange',()=>{const page=location.hash.slice(1);if(validPages.includes(page))go(page);});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+
+
+

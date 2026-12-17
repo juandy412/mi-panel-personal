@@ -1854,3 +1854,21 @@ body[data-page="settings"] {
 }
 
 }
+
+/* Marca del encabezado */
+.app-brand { display:flex; align-items:center; gap:9px; flex:0 0 auto; color:var(--text); text-decoration:none; min-width:0; }
+.app-brand img { width:32px; height:32px; object-fit:contain; flex:0 0 auto; }
+.app-brand strong { font-size:14px; white-space:nowrap; }
+@media(max-width:600px) {
+  .app-brand { margin-right:8px; gap:7px; }
+  .app-brand img { width:29px; height:29px; }
+  .app-brand strong { font-size:13px; }
+  .topbar-date { display:none; }
+  .topbar-actions { flex:0 0 auto; }
+}
+@media(max-width:360px) {
+  .app-brand strong { font-size:12px; }
+  .topbar-actions { gap:4px; }
+  .topbar .icon-button { width:34px; height:34px; }
+  .topbar .avatar-small { width:34px; height:34px; }
+}

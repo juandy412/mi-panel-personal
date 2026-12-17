@@ -9,7 +9,7 @@ Panel para una sola persona, hecho con HTML, CSS y JavaScript sin frameworks ni 
 - **Vida diaria**: pagos con fecha y estado, lista de compras, deseos de ahorro y fechas importantes.
 - **Inicio**: resumen compacto de tareas, siguiente clase, finanzas y acceso al espacio universitario.
 
-La sección académica es un organizador personal y no importa notas desde la universidad. El acceso al SIA UFPSO abre el portal oficial. Para materias teóricas, la app estima el 70% de nota previa y el 30% de examen final; la nota previa reúne dos evaluaciones oficiales y una tercera nota de actividades. Aplica redondeo a una décima y escala 0–5 con aprobación desde 3,0. El estatuto define variaciones para prácticas, teórico-prácticas y proyectos; confirma siempre el esquema con tu docente. Consulta los artículos 120–122 del [Estatuto Estudiantil UFPS](https://ww2.ufps.edu.co/public/archivos/reglamentacion/estatuto_estudiantil_acuerdo051.pdf).
+La sección académica es un organizador personal y no importa notas desde la universidad. El acceso al SIA UFPSO abre el portal oficial. El Estatuto Estudiantil (Acuerdo 051 de 2019), artículos 120–122, describe la escala y aproximación numérica, el cálculo para materias teóricas y teórico-prácticas y las tres evaluaciones que componen la nota previa. La app usa esas reglas solo como referencia: el esquema de cada asignatura puede variar, así que confirma con tu docente y en el SIA. [Consulta el Estatuto oficial](https://ufpso.edu.co/media/contenido/dependencias/coordinaci%C3%B3n%20de%20pasant%C3%ADas%20/acuerdo%20no.%2051%20del%2013%20de%20septiembre%20de%202019%20%281%29_compressed.pdf).
 
 El pénsum no viene precargado porque Ingeniería de Sistemas tiene planes curriculares distintos. Registra las materias, créditos, docentes y salones que aparecen en tu matrícula/SIA.
 
@@ -43,8 +43,8 @@ Los componentes HTML se cargan con fetch, así que no abras index.html directame
 - **js/modules/02-pantallas.js**: contenido de las pantallas.
 - **js/modules/03-formularios.js**: formularios y ventanas emergentes.
 - **js/modules/04-interacciones.js**: botones, navegación y arranque.
-- **js/app.js**: copia completa de respaldo; el cargador inicia los módulos en orden.
+- **js/modules/**: la aplicación se inicia con los cuatro módulos que carga `js/load-components.js`; no se necesita un archivo JavaScript duplicado.
 
 El paquete incluye iconos PNG 192/512, icono adaptable, nombre instalable ‘Mi Panel Personal’ y aviso para aplicar actualizaciones del service worker.
 
-El calendario permite cargar festivos nacionales de Colombia para el año visible; verifica fechas especiales con la fuente oficial. El proyecto comienza sin registros de ejemplo. Agrega tus datos reales desde cada pantalla. Cada dispositivo guarda su propia copia; usa Ajustes para exportar o importar un respaldo. Al subir una actualización a GitHub Pages, puede ser necesario quitar el icono instalado y volver a añadirlo para que el celular recoja el nombre y el logo nuevos.
+El calendario permite cargar los 18 festivos nacionales de Colombia, incluidos Jueves y Viernes Santo; revisa los eventos antes de usarlos. El proyecto comienza sin registros de ejemplo. Agrega tus datos reales desde cada pantalla. Cada dispositivo guarda su propia copia en `localStorage`; usa Ajustes para exportar o importar un respaldo. La app conserva los datos al actualizarse. Al publicar una nueva versión, abre la PWA y toca **Actualizar** cuando aparezca el aviso; el service worker cambia de versión para descargar los archivos nuevos.

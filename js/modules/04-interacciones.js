@@ -38,6 +38,8 @@ document.addEventListener('click',event=>{
     case 'toggle-shopping':{const item=state.shopping.find(x=>x.id===recordId);if(item){item.done=!item.done;save();render();}break;}
     case 'goal-plus':case 'goal-minus':{const g=state.goals.find(item=>item.id===recordId);if(g){const amount=g.unit==='$'?10000:1;g.current=Math.max(0,Math.min(g.target,Number(g.current)+(action==='goal-plus'?amount:-amount)));save();render();}break;}
     case 'wish-add':openForm('wish-saving',recordId);break;
+    case 'create-subject-return':createSubjectFromForm();break;
+    case 'subject-add-schedule':closeModal();openForm('class',recordId);break;
     case 'timer-start':state.pomodoro.activeMinutes=phaseMinutes();state.pomodoro.running=true;state.pomodoro.endAt=Date.now()+Number(state.pomodoro.remaining)*1000;save();render();break;
     case 'timer-pause':state.pomodoro.remaining=timerRemaining();state.pomodoro.running=false;state.pomodoro.endAt=0;save();render();break;
     case 'timer-reset':state.pomodoro.running=false;state.pomodoro.endAt=0;state.pomodoro.activeMinutes=state.pomodoro.phase==='focus'?focusMinutes():(state.pomodoro.longBreakPending?longBreakMinutes():breakMinutes());state.pomodoro.remaining=state.pomodoro.activeMinutes*60;save();render();break;
@@ -62,10 +64,15 @@ document.addEventListener('submit',event=>{
 document.addEventListener('input',event=>{
   if(event.target.id==='note-search'){noteQuery=event.target.value;const cursor=event.target.selectionStart;render();const input=$('#note-search');input?.focus();input?.setSelectionRange(cursor,cursor);}
   if(event.target.id==='global-search-input'){globalSearch=event.target.value;const cursor=event.target.selectionStart;render();const input=$('#global-search-input');input?.focus();input?.setSelectionRange(cursor,cursor);}
+  if(event.target.matches('[data-grade-target]'))updateGradeCalculator(event.target);
 });
+function updateGradeCalculator(target){const block=target.closest('.grade-calculator'),subject=subjectById(target.dataset.gradeTarget);if(!block||!subject)return;const decimals=block.querySelector('[data-grade-decimals]')?.value||'1',settings={target:target.value||'0',decimals};gradeCalculatorSettings[target.dataset.gradeTarget]=settings;const output=block.querySelector('[data-grade-result]');if(output)output.textContent=gradeTargetMessage(subject,settings.target,Number(decimals));}
 document.addEventListener('change',event=>{
   if(event.target.id==='settings-theme'){document.documentElement.dataset.theme=event.target.value==='light'?'light':'dark';}
-  if(event.target.id==='field-subjectId'&&event.target.closest('#record-form')?.dataset.type==='grade'){const form=event.target.closest('#record-form'),subjectId=event.target.value;form.querySelector('.form-grid').innerHTML=modalFields('grade',{subjectId});}
+  if(event.target.id==='field-subjectId'&&event.target.closest('#record-form')?.dataset.type==='grade'){const form=event.target.closest('#record-form'),subjectId=event.target.value,old=Object.fromEntries(new FormData(form).entries());old.subjectId=subjectId;form.querySelector('.form-grid').innerHTML=modalFields('grade',old);}
+  if(event.target.id==='field-subjectId'&&event.target.closest('#record-form')?.dataset.type==='class'){const room=$('#field-room'),subject=subjectById(event.target.value);if(room&&subject?.room)room.value=subject.room;}
+  if(event.target.id==='field-taskType'&&event.target.closest('#record-form')?.dataset.type==='task'){const form=event.target.closest('#record-form'),checks=[...form.querySelectorAll('input[name="alerts"]')],value=['Entrega','Parcial','Quiz','Proyecto'].includes(event.target.value)?'day':'same';checks.forEach(check=>check.checked=check.value===value);}
+  if(event.target.matches('[data-grade-target],[data-grade-decimals]')){const target=event.target.closest('.grade-calculator')?.querySelector('[data-grade-target]');if(target)updateGradeCalculator(target);}
   if(event.target.id==='field-type'&&event.target.closest('#record-form')?.dataset.type==='transaction'){const category=$('#field-category');if(category){const options=event.target.value==='income'?incomeCategories:expenseCategories;category.innerHTML=options.map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');}}
   if(event.target.id==='pomodoro-task'){state.pomodoro.taskId=event.target.value;save();render();showToast(state.pomodoro.taskId?'Tarea vinculada al enfoque.':'Temporizador sin tarea vinculada.');}
   if(event.target.id==='import-file')importData(event.target.files?.[0]);
@@ -80,6 +87,7 @@ if(validPages.includes(location.hash.slice(1)))currentPage=location.hash.slice(1
 try{if(!localStorage.getItem(STORAGE_KEY))localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}
 updateDate();updateProfile();render();setInterval(updateDate,60_000);timerInterval=setInterval(timerTick,1000);
 window.addEventListener('hashchange',()=>{const page=location.hash.slice(1);if(validPages.includes(page))go(page);});
+window.addEventListener('popstate',()=>{if(modalRoot.innerHTML){closeModal({fromPopstate:true});return;}const page=location.hash.slice(1);if(validPages.includes(page)&&page!==currentPage){currentPage=page;render();window.scrollTo({top:0,behavior:'smooth'});}});
 let waitingWorker=null;if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./service-worker.js').then(reg=>{const offer=w=>{waitingWorker=w;const banner=$('#update-banner');if(banner)banner.hidden=false;};if(reg.waiting)offer(reg.waiting);reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',()=>{if(reg.installing.state==='installed'&&navigator.serviceWorker.controller)offer(reg.installing);}));navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload());}).catch(error=>console.warn('No se pudo registrar el modo instalable.',error));
 checkDueNotifications();document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateDate();rollRecurringBills();checkDueNotifications();}});setInterval(()=>{rollRecurringBills();checkDueNotifications();if(currentPage==='home')render();},60_000);
 

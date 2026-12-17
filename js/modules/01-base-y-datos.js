@@ -98,7 +98,7 @@ function normalize(){
 normalize();
 rollRecurringBills();
 let noteSubjectFilter='';
-let currentPage='home', taskFilter='today', taskPriorityFilter='all', calendarMode='month', calendarCursor=new Date(), selectedDate=today(), noteQuery='', globalSearch='', financeTab='summary', financeMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1,12), transactionFilter='all';
+let currentPage='home', taskFilter='pending', taskPriorityFilter='all', calendarMode='month', calendarCursor=new Date(), selectedDate=today(), noteQuery='', globalSearch='', financeTab='summary', financeMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1,12), transactionFilter='all';
 let toastTimer;
 const currency=()=>state.settings.currency||'$';
 const money=(value)=>`${currency()} ${Number(value||0).toLocaleString('es-CO')}`;

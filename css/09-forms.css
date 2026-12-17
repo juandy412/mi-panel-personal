@@ -3,7 +3,7 @@
   position:fixed;
   inset:0;
   background:#05070bb8;
-  z-index:20;
+  z-index:40;
   display:grid;
   place-items:end center;
   padding:12px
@@ -183,3 +183,15 @@
   .form-actions .btn.full { flex-basis:100%; }
 }
 .onboarding-done { color:var(--teal); font-weight:700; font-size:13px; padding:8px; }
+
+@media(max-width:600px) {
+  .modal-backdrop { padding:8px 8px max(8px,env(safe-area-inset-bottom)); }
+  .modal { width:100%; max-height:90vh; max-height:90dvh; }
+  .modal-head h2,.field label,.check-group legend { min-width:0; overflow-wrap:anywhere; }
+  .form-grid,.form-grid>.field,.field { min-width:0; }
+  .field input,.field select,.field textarea { width:100%; min-width:0; max-width:100%; font-size:16px; }
+  .form-options summary { min-height:44px; display:flex; align-items:center; }
+  .check-options label { min-height:44px; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+  .form-actions { gap:8px; }
+  .form-actions .btn { min-width:0; min-height:48px; line-height:1.2; white-space:normal; overflow-wrap:anywhere; }
+}

@@ -1872,3 +1872,23 @@ body[data-page="settings"] {
   .topbar .icon-button { width:34px; height:34px; }
   .topbar .avatar-small { width:34px; height:34px; }
 }
+
+/* Text and actions stay inside their controls on narrow screens. */
+@media(max-width:600px) {
+  .page-heading,.page-heading .heading-copy,.heading-kicker,.section-head { min-width:0; }
+  .page-heading h1,.page-heading p,.section-head h2,.record-title,.record-meta,.task-title { overflow-wrap:anywhere; }
+  .page-actions { width:100%; overflow:visible; flex-wrap:wrap; align-items:stretch; }
+  .page-actions .btn { flex:1 1 140px; min-width:0; max-width:100%; min-height:44px; white-space:normal; line-height:1.2; overflow-wrap:anywhere; }
+  .btn,.text-button { max-width:100%; white-space:normal; line-height:1.2; overflow-wrap:anywhere; }
+  .link-button,.filter-pill,.chip { max-width:100%; white-space:normal; line-height:1.25; overflow-wrap:anywhere; }
+  .filter-pill { min-height:44px; }
+  .task-row { display:grid; grid-template-columns:44px minmax(0,1fr) 40px 40px; gap:6px 8px; }
+  .task-row .task-check { grid-column:1; grid-row:1/3; width:44px; height:44px; align-self:center; }
+  .task-row .grow { grid-column:2/-1; min-width:0; }
+  .task-row .chip { grid-column:2; grid-row:2; justify-self:start; margin:0; }
+  .task-row>.icon-action[data-action="edit"] { grid-column:3; grid-row:2; }
+  .task-row>.icon-action[data-action="delete"] { grid-column:4; grid-row:2; }
+  .task-row>.icon-action { width:40px; height:40px; }
+  .bottom-nav .mode-link { grid-template-rows:23px minmax(20px,auto); height:61px; }
+  .bottom-nav .mode-link small { display:-webkit-box; width:100%; min-width:0; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; overflow-wrap:anywhere; text-align:center; font-size:10px; line-height:1.05; }
+}

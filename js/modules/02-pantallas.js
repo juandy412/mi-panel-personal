@@ -18,7 +18,7 @@ function homePage(){
 }
 
 function tasksPage(){
-  const filters=[['today','Hoy'],['pending','Pendientes'],['done','Hechas'],['week','Esta semana'],['overdue','Vencidas']];
+  const filters=[['pending','Pendientes'],['today','Hoy'],['week','Esta semana'],['overdue','Vencidas'],['done','Hechas'],['all','Todas']];
   let tasks=[...state.tasks].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
   if(taskFilter==='today')tasks=tasks.filter(t=>t.date===today());if(taskFilter==='pending')tasks=tasks.filter(t=>!t.done);if(taskFilter==='done')tasks=tasks.filter(t=>t.done);if(taskFilter==='week'){const end=dateKey(shiftDate(new Date(),7));tasks=tasks.filter(t=>t.date>=today()&&t.date<=end);}if(taskFilter==='overdue')tasks=tasks.filter(t=>!t.done&&t.date&&t.date<today());if(taskPriorityFilter!=='all')tasks=tasks.filter(t=>(t.priority||'Media')===taskPriorityFilter);
   const groups={};for(const task of tasks){const key=task.date||'Sin fecha';(groups[key]||=[]).push(task);}

@@ -37,8 +37,9 @@ function openForm(type,itemId=null,defaultDate=''){
   if(type==='wish-saving'&&itemId)item={id:itemId};
   if(type==='class'&&itemId&&!item)item={subjectId:itemId};
   const title=type==='wish-saving'?'Registrar ahorro':item?`Editar ${({task:'tarea',transaction:'movimiento',note:'nota',subject:'materia',grade:'calificación',class:'clase',habit:'hábito',goal:'meta',wish:'deseo',reminder:'fecha'})[type]}`:`Agregar ${({task:'tarea',transaction:'movimiento',note:'nota',subject:'materia',grade:'calificación',class:'clase',habit:'hábito',goal:'meta',wish:'deseo',reminder:'fecha',budget:'presupuesto'})[type]||'elemento'}`;
-  modalRoot.innerHTML=`<div class="modal-backdrop" data-action="close-modal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title">${title}</h2><button class="icon-action" data-action="close-modal" aria-label="Cerrar">✕</button></div><form id="record-form" data-type="${type}" data-id="${item?.id||''}"><div class="form-grid">${modalFields(type,item||{},defaultDate)}</div><div class="form-actions">${type==='subject'&&!item?'<button class="btn secondary" type="submit" name="saveAnother" value="true">Guardar y agregar otra</button>':''}<button class="btn full" type="submit">Guardar</button><button class="btn secondary" type="button" data-action="close-modal">Cancelar</button></div></form></section></div>`;
-  const first=$('input,select,textarea',modalRoot);if(first&&first.type!=='color')first.focus();
+  const savedAlertChoices=Boolean(item&&(Array.isArray(item.alerts)||item.alert&&item.alert!=='none'));
+  modalRoot.innerHTML=`<div class="modal-backdrop" data-action="close-modal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title">${title}</h2><button class="icon-action" data-action="close-modal" aria-label="Cerrar">✕</button></div><form id="record-form" data-type="${type}" data-id="${item?.id||''}" data-alerts-customized="${savedAlertChoices}"><div class="form-grid">${modalFields(type,item||{},defaultDate)}</div><div class="form-actions">${type==='subject'&&!item?'<button class="btn secondary" type="submit" name="saveAnother" value="true">Guardar y agregar otra</button>':''}<button class="btn full" type="submit">Guardar</button><button class="btn secondary" type="button" data-action="close-modal">Cancelar</button></div></form></section></div>`;
+  const first=$('input,select,textarea',modalRoot),smallScreen=window.matchMedia?.('(max-width: 600px)')?.matches;if(first&&first.type!=='color'&&!smallScreen)first.focus();
 }
 function quickModal(){
   modalOpener=document.activeElement;
@@ -49,7 +50,7 @@ function quickModal(){
 function closeModal({fromPopstate=false,skipHistory=false}={}){if(!modalRoot.innerHTML)return;if($('#record-form')?.dataset.type==='subject')pendingSubjectReturn=null;modalRoot.innerHTML='';if(modalHistoryOpen){modalHistoryOpen=false;if(!fromPopstate&&!skipHistory)history.back();}if(modalOpener?.isConnected)modalOpener.focus();modalOpener=null;}
 let pendingSubjectReturn=null;
 function createSubjectFromForm(){const form=$('#record-form');if(!form)return;pendingSubjectReturn={type:form.dataset.type,entries:[...new FormData(form).entries()],id:form.dataset.id,opener:modalOpener};openForm('subject');}
-function restoreFormAfterSubject(subjectId){if(!pendingSubjectReturn)return;const draft=pendingSubjectReturn;pendingSubjectReturn=null;openForm(draft.type,draft.id);modalOpener=draft.opener;const form=$('#record-form'),grouped=draft.entries.reduce((all,[key,value])=>((all[key]||=[]).push(value),all),{});for(const [key,items] of Object.entries(grouped)){const input=form?.elements.namedItem(key);if(!input)continue;if(input instanceof RadioNodeList)Array.from(input).filter(box=>box.type==='checkbox').forEach(box=>box.checked=items.includes(box.value));else if(input.type==='checkbox')input.checked=items.includes(input.value);else input.value=items.at(-1);}const subject=form?.elements.namedItem('subjectId');if(subject)subject.value=subjectId;}
+function restoreFormAfterSubject(subjectId){if(!pendingSubjectReturn)return;const draft=pendingSubjectReturn;pendingSubjectReturn=null;openForm(draft.type,draft.id);modalOpener=draft.opener;const form=$('#record-form'),grouped=draft.entries.reduce((all,[key,value])=>((all[key]||=[]).push(value),all),{});if(grouped.alerts&&form)form.dataset.alertsCustomized='true';for(const [key,items] of Object.entries(grouped)){const input=form?.elements.namedItem(key);if(!input)continue;if(input instanceof RadioNodeList)Array.from(input).filter(box=>box.type==='checkbox').forEach(box=>box.checked=items.includes(box.value));else if(input.type==='checkbox')input.checked=items.includes(input.value);else input.value=items.at(-1);}const subject=form?.elements.namedItem('subjectId');if(subject)subject.value=subjectId;}
 function showToast(message){const toast=$('#toast');toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2600);}
 function activePageFor(page){if(page==='home')return 'home';if(page==='tasks'||page==='calendar')return 'tasks';if(page==='expenses')return 'expenses';return 'more';}
 function render(){
@@ -86,6 +87,7 @@ function importData(file){
 
 function saveForm(event){
   event.preventDefault();const form=event.target,type=form.dataset.type,formData=new FormData(form),values=Object.fromEntries(formData.entries());
+  const newTaskFromHome=type==='task'&&!form.dataset.id&&currentPage==='home';
   const fail=(message,field)=>{showToast(message);const control=field?form.elements.namedItem(field):null;if(control instanceof RadioNodeList)control[0]?.focus();else control?.focus?.();};
   const amountFields={transaction:['amount'],bill:['amount'],goal:['target'],wish:['target'], 'wish-saving':['amount']};
   for(const field of amountFields[type]||[]){const amount=Number(values[field]);if(!Number.isFinite(amount)||amount<=0){fail(`El campo ${field==='amount'?'monto':'meta'} debe ser mayor que 0.`,field);return;}}
@@ -130,7 +132,9 @@ function saveForm(event){
   const newSubjectId=type==='subject'&&!form.dataset.id?state.subjects.at(-1)?.id:null;
   save();if(type==='subject'&&pendingSubjectReturn){restoreFormAfterSubject(newSubjectId);return;}if(another){openForm('subject');showToast('Materia guardada. Puedes agregar otra.');return;}
   if(type==='subject'&&newSubjectId){render();modalRoot.innerHTML=`<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><h2>Materia guardada</h2><button class="icon-action" data-action="close-modal" aria-label="Cerrar">✕</button></div><p>¿Qué quieres hacer ahora?</p><div class="form-actions"><button class="btn" data-action="subject-add-schedule" data-id="${newSubjectId}">Agregar horario</button><button class="btn secondary" data-modal="subject">Agregar otra materia</button></div></section></div>`;updateIcons();return;}
-  closeModal();render();
-  showToast(type==='budget'?'Presupuesto guardado.':type==='class'?`${days.length} clase(s) guardada(s).`:'Cambios guardados.');
+  if(type==='task')taskFilter=values.done?'done':'pending';
+  closeModal({skipHistory:newTaskFromHome});
+  if(newTaskFromHome){currentPage='tasks';history.replaceState({page:'tasks'},'',`#tasks`);render();}else render();
+  showToast(type==='budget'?'Presupuesto guardado.':type==='class'?`${days.length} clase(s) guardada(s).`:type==='task'&&!values.date?'Tarea guardada en Pendientes, sin fecha.':type==='task'&&newTaskFromHome?'Tarea guardada. Aquí la tienes en Pendientes.':'Cambios guardados.');
 }
 

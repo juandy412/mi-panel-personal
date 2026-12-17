@@ -1,7 +1,7 @@
-const CACHE_NAME = 'mi-panel-static-v12';
+const CACHE_NAME = 'mi-panel-static-v13';
 const APP_FILES = [
-  './', './index.html', './manifest.json', './icon.svg',
-  './js/load-components.js', './js/app.js',
+  './', './index.html', './manifest.json', './icon.svg', './icons/panel-192.png', './icons/panel-512.png', './icons/panel-maskable-512.png', './icons/apple-touch-icon.png',
+  './js/load-components.js', './js/app.js', './js/modules/01-base-y-datos.js', './js/modules/02-pantallas.js', './js/modules/03-formularios.js', './js/modules/04-interacciones.js',
   './components/header.html',
   './components/bottom-nav.html', './components/overlays.html',
   './css/01-tokens.css', './css/02-base.css', './css/03-layout.css',
@@ -12,7 +12,11 @@ const APP_FILES = [
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => Promise.all(APP_FILES.map(file => cache.add(file).catch(() => null)))));
-  self.skipWaiting();
+  if (!self.registration.active) self.skipWaiting();
+});
+
+self.addEventListener('message', event => {
+  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {

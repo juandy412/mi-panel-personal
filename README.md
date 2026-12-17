@@ -5,11 +5,11 @@ Panel para una sola persona, hecho con HTML, CSS y JavaScript sin frameworks ni 
 ## Funciones incluidas
 
 - **Finanzas**: balance mensual, presupuesto, gastos por categoría, gráfica de seis meses, comparación con el mes anterior y movimientos editables con filtros.
-- **Universidad**: materias con docente y salón, horario por día, notas ponderadas por actividad y apuntes por materia.
+- **Universidad**: materias, docentes, salones, créditos, horario, calificaciones y apuntes por materia.
 - **Vida diaria**: pagos con fecha y estado, lista de compras, deseos de ahorro y fechas importantes.
 - **Inicio**: resumen compacto de tareas, siguiente clase, finanzas y acceso al espacio universitario.
 
-La sección académica es un organizador personal: no se conecta ni importa notas desde la universidad. El acceso al SIA UFPSO abre el portal oficial en otra pestaña. Las calificaciones incluyen la escala 0–5, nota mínima 3,0, cálculo referencial 70/30 para materias teóricas y el promedio ponderado por créditos cuando estos están registrados. Confirma el tipo de curso y sus criterios con cada docente: la práctica y algunos proyectos pueden tener reglas distintas.
+La sección académica es un organizador personal y no importa notas desde la universidad. El acceso al SIA UFPSO abre el portal oficial. Para materias teóricas, la app estima el 70% de nota previa y el 30% de examen final; la nota previa reúne dos evaluaciones oficiales y una tercera nota de actividades. Aplica redondeo a una décima y escala 0–5 con aprobación desde 3,0. El estatuto define variaciones para prácticas, teórico-prácticas y proyectos; confirma siempre el esquema con tu docente. Consulta los artículos 120–122 del [Estatuto Estudiantil UFPS](https://ww2.ufps.edu.co/public/archivos/reglamentacion/estatuto_estudiantil_acuerdo051.pdf).
 
 El pénsum no viene precargado porque Ingeniería de Sistemas tiene planes curriculares distintos. Registra las materias, créditos, docentes y salones que aparecen en tu matrícula/SIA.
 
@@ -27,7 +27,7 @@ Los componentes HTML se cargan con fetch, así que no abras index.html directame
 - **components/header.html**: fecha, búsqueda y controles superiores.
 - **components/bottom-nav.html**: menú inferior desplazable, botón crear y acceso fijo a Más.
 - **components/overlays.html**: raíz de modales y mensajes.
-- **icon.svg**: logo de Mi Panel Personal; el manifiesto define el nombre de instalación y los tamaños del icono.
+- **icon.svg** y **icons/**: logo y versiones de icono para Android/iPhone; **manifest.json** define el nombre de instalación.
 - **css/01-tokens.css**: colores y tema claro/oscuro.
 - **css/02-base.css**: tipografía y estilos básicos.
 - **css/03-layout.css**: estructura general y navegación.
@@ -39,6 +39,12 @@ Los componentes HTML se cargan con fetch, así que no abras index.html directame
 - **css/09-forms.css**: formularios, modales y avisos.
 - **css/10-responsive.css**: adaptación a celular y computador.
 - **js/load-components.js**: monta los fragmentos HTML reutilizables.
-- **js/app.js**: navegación, lógica de las pantallas, almacenamiento local e interacciones.
+- **js/modules/01-base-y-datos.js**: estado, almacenamiento y funciones compartidas.
+- **js/modules/02-pantallas.js**: contenido de las pantallas.
+- **js/modules/03-formularios.js**: formularios y ventanas emergentes.
+- **js/modules/04-interacciones.js**: botones, navegación y arranque.
+- **js/app.js**: copia completa de respaldo; el cargador inicia los módulos en orden.
 
-El calendario permite añadir festivos como eventos; aún no importa automáticamente la lista oficial de un país. El proyecto comienza sin registros de ejemplo. Agrega tus datos reales desde cada pantalla. Cada dispositivo guarda su propia copia; usa Ajustes para exportar o importar un respaldo. Al subir una actualización a GitHub Pages, puede ser necesario quitar el icono instalado y volver a añadirlo para que el celular recoja el nombre y el logo nuevos.
+El paquete incluye iconos PNG 192/512, icono adaptable, nombre instalable ‘Mi Panel Personal’ y aviso para aplicar actualizaciones del service worker.
+
+El calendario permite cargar festivos nacionales de Colombia para el año visible; verifica fechas especiales con la fuente oficial. El proyecto comienza sin registros de ejemplo. Agrega tus datos reales desde cada pantalla. Cada dispositivo guarda su propia copia; usa Ajustes para exportar o importar un respaldo. Al subir una actualización a GitHub Pages, puede ser necesario quitar el icono instalado y volver a añadirlo para que el celular recoja el nombre y el logo nuevos.

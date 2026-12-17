@@ -1808,3 +1808,49 @@ body[data-page="settings"] {
 .monthly-chart .month-bar>small {
   height:16px
 }
+.update-banner {
+  position:fixed;
+  z-index:99;
+  left:50%;
+  bottom:calc(94px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  width:min(94vw,560px);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding:12px 14px;
+  border:1px solid var(--border);
+  border-radius:16px;
+  background:var(--surface);
+  box-shadow:0 14px 40px #0005;
+  color:var(--text)
+}
+.update-banner[hidden] {
+  display:none
+}
+.app-brand {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  color:var(--text);
+  text-decoration:none
+}
+.app-brand img {
+  width:34px;
+  height:34px
+}
+.app-brand strong {
+  font-size:15px
+}
+@media(min-width:760px) {
+  .app-shell {
+  display:block!important;
+  max-width:1500px;
+  margin:auto
+}
+.sidebar {
+  display:none!important
+}
+
+}

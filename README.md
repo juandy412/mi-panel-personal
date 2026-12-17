@@ -38,4 +38,4 @@ Los componentes HTML se cargan con fetch, así que no abras index.html directame
 - **js/load-components.js**: monta los fragmentos HTML reutilizables.
 - **js/app.js**: navegación, lógica de las pantallas, almacenamiento local e interacciones.
 
-El calendario permite añadir festivos como eventos; aún no importa automáticamente la lista oficial de un país. Los datos de ejemplo iniciales se pueden editar o borrar. Cada dispositivo guarda su propia copia; usa Ajustes para exportar o importar un respaldo.
+El calendario permite añadir festivos como eventos; aún no importa automáticamente la lista oficial de un país. El proyecto comienza sin registros de ejemplo. Agrega tus datos reales desde cada pantalla. Cada dispositivo guarda su propia copia; usa Ajustes para exportar o importar un respaldo.

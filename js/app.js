@@ -30,64 +30,37 @@ const iconPaths={
   grid:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   sparkle:'<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 11 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14Z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
+  moon:'<path d="M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.5 8.5 0 1 0 20.4 15.2Z"/>',
   meal:'<path d="M4 12h16a8 8 0 0 1-16 0Zm8-8v3m-4-2 1 3m7-3-1 3M5 20h14"/>',
   bus:'<path d="M5 17V6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11M5 11h14M7 17l-2 3m12-3 2 3M8 20h8"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/>'
 };
 function icon(name){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name]||iconPaths.sparkle}</svg>`;}
 function updateIcons(){document.querySelectorAll('[data-symbol]').forEach(node=>node.innerHTML=icon(node.dataset.symbol));}
+function updateThemeControl(){
+  const control=$('#theme-toggle');
+  if(!control)return;
+  const light=state.settings.theme==='light';
+  control.innerHTML=icon(light?'moon':'sun');
+  control.setAttribute('aria-label',light?'Cambiar a tema oscuro':'Cambiar a tema claro');
+  control.title=light?'Cambiar a tema oscuro':'Cambiar a tema claro';
+  control.setAttribute('aria-pressed',String(light));
+  const themeMeta=$('meta[name="theme-color"]');
+  if(themeMeta)themeMeta.content=light?'#f3f5fb':'#0e1116';
+}
 
 function makeSeed(){
-  const now=new Date(), key=today(), yesterday=dateKey(shiftDate(now,-1)), tomorrow=dateKey(shiftDate(now,1));
-  const subjects=[
-    {id:uid(),name:'Cálculo diferencial',grade:4.4,teacher:'',room:'Salón 201',color:'#7d88ff'},
-    {id:uid(),name:'Física',grade:3.9,teacher:'',room:'Laboratorio 3',color:'#55e2ce'},
-    {id:uid(),name:'Programación',grade:4.6,teacher:'',room:'Aula 305',color:'#c79bff'},
-    {id:uid(),name:'Historia',grade:4.1,teacher:'',room:'Aula 102',color:'#ffb76b'}
-  ];
-  const sub=(name)=>subjects.find(s=>s.name===name)?.id;
   return {
-    version:1, settings:{name:'Juandy',theme:'dark',currency:'$',country:'',monthlyBudget:1000000}, subjects, grades:[], bills:[], shopping:[],
-    tasks:[
-      {id:uid(),title:'Informe de laboratorio',subjectId:sub('Física'),date:tomorrow,priority:'Alta',done:false,details:''},
-      {id:uid(),title:'Taller de Java',subjectId:sub('Programación'),date:key,priority:'Media',done:false,details:''},
-      {id:uid(),title:'Leer capítulo 4',subjectId:sub('Cálculo diferencial'),date:key,priority:'Baja',done:true,details:''},
-      {id:uid(),title:'Enviar resumen',subjectId:sub('Historia'),date:dateKey(shiftDate(now,2)),priority:'Media',done:false,details:''}
-    ],
-    classes:[
-      {id:uid(),subjectId:sub('Cálculo diferencial'),day:1,start:'07:00',end:'08:30',room:'Salón 201'},
-      {id:uid(),subjectId:sub('Física'),day:1,start:'09:00',end:'10:00',room:'Laboratorio 3'},
-      {id:uid(),subjectId:sub('Programación'),day:2,start:'08:00',end:'09:30',room:'Aula 305'},
-      {id:uid(),subjectId:sub('Historia'),day:3,start:'10:00',end:'11:00',room:'Aula 102'},
-      {id:uid(),subjectId:sub('Cálculo diferencial'),day:3,start:'13:00',end:'14:30',room:'Salón 201'},
-      {id:uid(),subjectId:sub('Física'),day:4,start:'09:00',end:'10:30',room:'Laboratorio 3'},
-      {id:uid(),subjectId:sub('Programación'),day:5,start:'07:00',end:'08:30',room:'Aula 305'}
-    ],
-    transactions:[
-      {id:uid(),title:'Apoyo familiar',amount:600000,type:'income',category:'Ingreso',date:key},
-      {id:uid(),title:'Almuerzo',amount:120000,type:'expense',category:'Comida',date:key},
-      {id:uid(),title:'Bus y metro',amount:72000,type:'expense',category:'Transporte',date:key},
-      {id:uid(),title:'Materiales de estudio',amount:54000,type:'expense',category:'Estudio',date:key},
-      {id:uid(),title:'Salida con amigos',amount:38000,type:'expense',category:'Ocio',date:key}
-    ],
-    budgets:{Comida:180000,Transporte:100000,Estudio:120000,Ocio:80000},
-    notes:[
-      {id:uid(),title:'Integrales por sustitución',text:'Fórmulas y ejemplos para repasar antes del parcial.\n\n1. Identificar una función y su derivada.\n2. Sustituir y simplificar.',subjectId:sub('Cálculo diferencial'),favorite:true,updated:key},
-      {id:uid(),title:'Leyes de Newton',text:'Fuerza, masa, aceleración y ejercicios de clase.',subjectId:sub('Física'),favorite:false,updated:yesterday},
-      {id:uid(),title:'Bucles en Java',text:'for, while y cuándo usar cada estructura.',subjectId:sub('Programación'),favorite:false,updated:yesterday}
-    ],
-    habits:[
-      {id:uid(),name:'Tomar agua',target:8,unit:'vasos',logs:{[key]:6}},
-      {id:uid(),name:'Mover el cuerpo',target:30,unit:'min',logs:{[key]:20}},
-      {id:uid(),name:'Estudiar',target:60,unit:'min',logs:{[key]:45}}
-    ],
-    goals:[{id:uid(),name:'Terminar mi panel',current:8,target:12,unit:'tareas'},{id:uid(),name:'Ahorrar para audífonos',current:80000,target:200000,unit:'$'}],
-    wishes:[{id:uid(),name:'Audífonos inalámbricos',target:200000,saved:80000}],
-    reminders:[{id:uid(),title:'Entrega de laboratorio',date:tomorrow,kind:'Entrega'},{id:uid(),title:'Cumpleaños de mamá',date:dateKey(shiftDate(now,6)),kind:'Personal'}],
+    version:2,
+    settings:{name:'',theme:'dark',currency:'$',country:'',monthlyBudget:0},
+    subjects:[], grades:[], bills:[], shopping:[],
+    tasks:[], classes:[], transactions:[],
+    budgets:{Comida:0,Transporte:0,Estudio:0,Ocio:0},
+    notes:[], habits:[], goals:[], wishes:[], reminders:[],
     pomodoro:{phase:'focus',remaining:25*60,running:false,endAt:0,sessions:[]}
   };
 }
-
-const STORAGE_KEY='mi-panel-organizacion-v1';
+const STORAGE_KEY='mi-panel-organizacion-v2';
 let state;
 try { state=JSON.parse(localStorage.getItem(STORAGE_KEY)) || makeSeed(); }
 catch { state=makeSeed(); }
@@ -156,7 +129,7 @@ function homePage(){
   <div class="card card-accent hero-progress"><div class="donut" style="--pct:${allToday?done.length/allToday*100:0}"><strong>${done.length}/${allToday||0}</strong></div><div><div class="eyebrow">Tu día</div><h2>${allToday?`Vas ${done.length} de ${allToday} tareas`:'Tu día está por empezar'}</h2><p>${next?`Siguiente: ${escapeHtml(next.title)}`:'Agrega una tarea para comenzar'}</p><button class="btn" data-page="tasks">Ver mis tareas</button></div></div>
   <div class="quick-actions"><button class="quick-action" data-modal="task"><span class="quick-icon">${icon('tasks')}</span>Tarea</button><button class="quick-action" data-modal="transaction"><span class="quick-icon">${icon('wallet')}</span>Movimiento</button><button class="quick-action" data-modal="note"><span class="quick-icon">${icon('notes')}</span>Apunte</button><button class="quick-action" data-page="pomodoro"><span class="quick-icon">${icon('timer')}</span>Enfocarme</button></div>
   <div class="section">${section('Tu próxima clase',`<button class="link-button" data-page="schedule">Abrir horario →</button>`)}${nextClass?`<div class="card class-card"><div class="time-box">${escapeHtml(nextClass.item.start)}<small>${escapeHtml(nextClass.item.end)}</small></div><div class="grow"><strong>${escapeHtml(subjectName(nextClass.item.subjectId))}</strong><div class="record-meta">${escapeHtml(nextClass.item.room||subjectById(nextClass.item.subjectId)?.room||'Salón por confirmar')} · ${dateKey(nextClass.date)===today()?'Hoy':dateKey(nextClass.date)===dateKey(shiftDate(new Date(),1))?'Mañana':dayName(nextClass.date,{weekday:'long'})}</div></div>${chip('Clase')}</div>`:`<div class="card empty-state">Agrega una clase a tu horario para verla aquí. ${button('Abrir horario','navigate-schedule','secondary','data-page="schedule"')}</div>`}</div>
-  <div class="card home-finance-summary"><div class="home-finance-main"><div class="eyebrow">Dinero usado este mes</div><div class="stat-value">${money(spent)}</div><div class="record-meta">Entradas ${money(income)} <span class="summary-dot">·</span> Balance ${money(balance)}</div></div><div class="mini-bars">${dailyBars.map(b=>`<i title="${escapeHtml(dayName(b.day,{weekday:'short'}))}: ${money(b.amt)}" style="height:${Math.max(8,b.amt/max*100)}%"></i>`).join('')}</div><button class="link-button" data-page="expenses">Abrir finanzas →</button></div>
+  <div class="card home-finance-summary"><div class="home-finance-main"><div class="eyebrow">Dinero usado este mes</div><div class="stat-value">${money(spent)}</div><div class="record-meta">Entradas ${money(income)} <span class="summary-dot">·</span> Balance ${money(balance)}</div></div><div class="mini-bars">${dailyBars.map(b=>`<i title="${escapeHtml(dayName(b.day,{weekday:'short'}))}: ${money(b.amt)}" style="height:${b.amt?Math.max(8,b.amt/max*100):0}%"></i>`).join('')}</div><button class="link-button" data-page="expenses">Abrir finanzas →</button></div>
   <div class="section">${section('Tareas de hoy',`<button class="link-button" data-page="tasks">Ver todas →</button>`)}<div class="card">${pending.length?pending.slice(0,3).map(t=>taskCard(t,true)).join(''):`<div class="empty-state"><strong>¡Todo al día!</strong>No hay tareas pendientes para hoy.</div>`}</div></div>
   <div class="section">${section('Universidad',`<button class="link-button" data-page="study">Abrir espacio →</button>`)}<div class="card home-academic-strip"><div class="more-icon">${icon('school')}</div><div class="grow"><strong>${state.subjects.length} materias guardadas</strong><div class="record-meta">Horario, salones, apuntes y calificaciones en un mismo sitio.</div></div><button class="btn secondary small" data-page="schedule">Horario</button></div></div>`;
 }
@@ -184,7 +157,7 @@ function moneyPage(){
   const comparison=prevSpent?Math.round((expenses-prevSpent)/prevSpent*100):null;
   const tabs=[['summary','Resumen'],['compare','Comparar'],['transactions','Movimientos']];
   let content='';
-  if(financeTab==='summary') content=`<div class="grid two section"><article class="card chart-card">${section('Gasto en los últimos 6 meses','')}<div class="monthly-chart">${monthly.map(x=>`<div class="month-bar"><i title="${escapeHtml(monthName(x.date))}: ${money(x.amount)}" style="height:${Math.max(5,x.amount/peak*100)}%"></i><small>${new Intl.DateTimeFormat('es',{month:'short'}).format(x.date)}</small></div>`).join('')}</div></article><article class="card">${section('En qué se va','')}<div class="stack">${categories.map((c,i)=>{const amount=catTotal(records,c),limit=Number(state.budgets[c]||0),symbols=['meal','bus','school','sparkle','heart','wallet'];return `<div><div class="row between"><span class="category-label"><i class="category-symbol" data-symbol="${symbols[i]}"></i>${c}</span><strong>${money(amount)}</strong></div>${progressBar(amount,limit||Math.max(expenses,1),i%2?'purple':'')}<small class="muted">${expenses?Math.round(amount/expenses*100):0}% del gasto${limit?` · límite ${money(limit)}`:''}</small></div>`}).join('')}</div></article></div><article class="card">${section('Presupuesto del mes',`<button class="link-button" data-action="edit-budget">Ajustar →</button>`)}<div class="row between"><strong>${money(expenses)} de ${money(state.settings.monthlyBudget)}</strong><span class="muted">${state.settings.monthlyBudget?Math.round(expenses/state.settings.monthlyBudget*100):0}%</span></div>${progressBar(expenses,state.settings.monthlyBudget,'purple')}<p class="record-meta">${state.settings.monthlyBudget?`Te quedan ${money(Math.max(0,state.settings.monthlyBudget-expenses))} de tu límite mensual.`:'Define un límite mensual para llevar mejor el control.'}</p></article>`;
+  if(financeTab==='summary') content=`<div class="grid two section"><article class="card chart-card">${section('Gasto en los últimos 6 meses','')}<div class="monthly-chart">${monthly.map(x=>`<div class="month-bar"><i title="${escapeHtml(monthName(x.date))}: ${money(x.amount)}" style="height:${x.amount?Math.max(5,x.amount/peak*100):0}%"></i><small>${new Intl.DateTimeFormat('es',{month:'short'}).format(x.date)}</small></div>`).join('')}</div></article><article class="card">${section('En qué se va','')}<div class="stack">${categories.map((c,i)=>{const amount=catTotal(records,c),limit=Number(state.budgets[c]||0),symbols=['meal','bus','school','sparkle','heart','wallet'];return `<div><div class="row between"><span class="category-label"><i class="category-symbol" data-symbol="${symbols[i]}"></i>${c}</span><strong>${money(amount)}</strong></div>${progressBar(amount,limit||Math.max(expenses,1),i%2?'purple':'')}<small class="muted">${expenses?Math.round(amount/expenses*100):0}% del gasto${limit?` · límite ${money(limit)}`:''}</small></div>`}).join('')}</div></article></div><article class="card">${section('Presupuesto del mes',`<button class="link-button" data-action="edit-budget">Ajustar →</button>`)}<div class="row between"><strong>${money(expenses)} de ${money(state.settings.monthlyBudget)}</strong><span class="muted">${state.settings.monthlyBudget?Math.round(expenses/state.settings.monthlyBudget*100):0}%</span></div>${progressBar(expenses,state.settings.monthlyBudget,'purple')}<p class="record-meta">${state.settings.monthlyBudget?`Te quedan ${money(Math.max(0,state.settings.monthlyBudget-expenses))} de tu límite mensual.`:'Define un límite mensual para llevar mejor el control.'}</p></article>`;
   if(financeTab==='compare') content=`<div class="card card-accent compare-card"><div class="eyebrow">Gasto frente al mes anterior</div><div class="compare-value">${comparison===null?'Sin datos del mes anterior':`${comparison>0?'+':''}${comparison}%`}</div><p>${comparison===null?'Registra movimientos en ambos meses para comparar.':comparison>0?'Gastaste más que en el mes anterior.':comparison<0?'Gastaste menos que en el mes anterior.':'Tu gasto se mantuvo igual.'}</p><div class="compare-columns"><div><small>${monthName(prevStart)}</small><strong>${money(prevSpent)}</strong>${progressBar(prevSpent,Math.max(prevSpent,expenses,1))}</div><div><small>${monthName(monthStart)}</small><strong>${money(expenses)}</strong>${progressBar(expenses,Math.max(prevSpent,expenses,1),'purple')}</div></div></div><div class="section">${section('Comparación por categoría','')}<div class="card stack">${categories.map(c=>{const before=catTotal(previous,c),now=catTotal(records,c),diff=now-before;return `<div class="compare-row"><div class="grow"><strong>${c}</strong><div class="record-meta">Anterior ${money(before)} · Actual ${money(now)}</div>${progressBar(now,Math.max(before,now,1))}</div><span class="chip ${diff>0?'red':'teal'}">${diff>0?'+':''}${money(diff)}</span></div>`}).join('')}</div></div>`;
   if(financeTab==='transactions') content=`<div class="filter-row">${[['all','Todos'],['expense','Gastos'],['income','Ingresos']].map(([v,l])=>`<button class="filter-pill ${transactionFilter===v?'active':''}" data-transaction-filter="${v}">${l}</button>`).join('')}</div><div class="transaction-table" role="table" aria-label="Movimientos financieros"><div class="transaction-table-head" role="row"><span>Fecha</span><span>Movimiento</span><span>Tipo</span><span>Valor</span><span></span></div>${tx.length?tx.map(transactionRow).join(''):'<div class="empty-state"><strong>No hay movimientos en esta vista</strong>Registra ingresos o gastos y aparecerán aquí.</div>'}</div>`;
   return `${pageHeading('Finanzas','Un vistazo claro a lo que entra y sale.',`<button class="btn secondary" data-action="edit-budget">Presupuesto</button><button class="btn" data-modal="transaction">＋ Añadir movimiento</button>`)}<div class="month-switch"><button class="icon-action" data-action="finance-prev" aria-label="Mes anterior">‹</button><strong>${monthName(monthStart)}</strong><button class="icon-action" data-action="finance-next" aria-label="Mes siguiente">›</button><button class="link-button" data-action="finance-current">Este mes</button></div><div class="grid three finance-stats"><div class="card stat-card"><div class="eyebrow">Balance neto</div><div class="stat-value">${money(balance)}</div><div class="record-meta">Ingresos − gastos</div></div><div class="card stat-card"><div class="eyebrow">Ingresos</div><div class="stat-value positive">${money(income)}</div><div class="record-meta">${records.filter(t=>t.type==='income').length} registros</div></div><div class="card stat-card"><div class="eyebrow">Gastos</div><div class="stat-value negative">${money(expenses)}</div><div class="record-meta">${comparison===null?'Comparación pendiente':`${comparison>0?'+':''}${comparison}% vs mes anterior`}</div></div></div><div class="tabs finance-tabs">${tabs.map(([id,label])=>`<button class="${financeTab===id?'active':''}" data-finance-tab="${id}">${label}</button>`).join('')}</div>${content}`;
@@ -283,7 +256,7 @@ function pomodoroPage(){
   return `${pageHeading('Pomodoro','Un bloque de enfoque a la vez.')}<div class="card card-accent timer-card"><div class="tabs" style="display:inline-flex"><button class="${p.phase==='focus'?'active':''}" data-action="timer-phase" data-phase="focus">Enfoque · 25 min</button><button class="${p.phase==='break'?'active':''}" data-action="timer-phase" data-phase="break">Descanso · 5 min</button></div><div class="timer-ring" id="timer-ring" style="--timer-progress:${(1-remaining/total)*100}%"><div class="timer-value" id="timer-value">${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}</div></div><p class="muted">${p.running?'Sesión en curso':p.phase==='focus'?'Listo para concentrarte':'Tómate un descanso'}</p><div class="row" style="justify-content:center">${button(p.running?'Pausar':'▶ Empezar',p.running?'timer-pause':'timer-start')}${button('Reiniciar','timer-reset','secondary')}</div></div>
   <div class="section">${section('Vincular a una tarea',`<button class="link-button" data-page="tasks">Elegir tarea →</button>`)}<div class="card">${selected?`<strong>${escapeHtml(selected.title)}</strong><div class="record-meta">${escapeHtml(subjectName(selected.subjectId))} · ${escapeHtml(taskDateLabel(selected.date))}</div>`:'<span class="muted">No hay tareas pendientes.</span>'}</div></div>
   <div class="section">${section('Tu enfoque de hoy','')}<div class="grid two"><div class="card stat-card"><div class="eyebrow">Bloques completados</div><div class="stat-value">${todaySessions.length}</div></div><div class="card stat-card"><div class="eyebrow">Minutos concentrado</div><div class="stat-value">${mins}</div></div></div></div>
-  <div class="card">${section('Esta semana','')}<div class="mini-bars">${Array.from({length:7},(_,i)=>{const d=shiftDate(new Date(),i-6),m=p.sessions.filter(x=>x.date===dateKey(d)).reduce((a,x)=>a+x.minutes,0);return `<i title="${dayName(d,{weekday:'short'})}: ${m} min" style="height:${Math.max(6,m/Math.max(25,...p.sessions.map(x=>x.minutes))*100)}%"></i>`}).join('')}</div></div>`;
+  <div class="card">${section('Esta semana','')}<div class="mini-bars">${Array.from({length:7},(_,i)=>{const d=shiftDate(new Date(),i-6),m=p.sessions.filter(x=>x.date===dateKey(d)).reduce((a,x)=>a+x.minutes,0);return `<i title="${dayName(d,{weekday:'short'})}: ${m} min" style="height:${m?Math.max(6,m/Math.max(25,...p.sessions.map(x=>x.minutes))*100):0}%"></i>`}).join('')}</div></div>`;
 }
 
 function personalPage(){
@@ -296,7 +269,7 @@ function settingsPage(){
   return `${pageHeading('Ajustes','Tu panel y tus datos personales.')}<form id="settings-form" class="stack"><div class="card">${section('Perfil','')}<div class="field"><label for="settings-name">Tu nombre</label><input id="settings-name" name="name" value="${escapeHtml(s.name)}" maxlength="40" required></div></div>
   <div class="card">${section('Apariencia','')}<div class="field"><label for="settings-theme">Tema</label><select id="settings-theme" name="theme"><option value="dark" ${s.theme==='dark'?'selected':''}>Oscuro</option><option value="light" ${s.theme==='light'?'selected':''}>Claro</option></select></div></div>
   <div class="card">${section('Calendario y dinero','')}<div class="form-grid"><div class="field"><label for="settings-country">País para festivos (opcional)</label><select name="country" id="settings-country"><option value="">Elegir más adelante</option>${['Colombia','México','España','Argentina','Chile','Perú','Estados Unidos','Otro'].map(c=>`<option ${s.country===c?'selected':''}>${c}</option>`).join('')}</select><small class="muted">Puedes agregar festivos como eventos. El calendario aún no carga fechas oficiales automáticamente.</small></div><div class="field"><label for="settings-currency">Moneda</label><select name="currency" id="settings-currency">${[['$','$ (símbolo)'],['COP','COP'],['MXN','MXN'],['EUR','EUR'],['ARS','ARS'],['CLP','CLP'],['PEN','PEN'],['USD','USD']].map(([v,l])=>`<option value="${v}" ${s.currency===v?'selected':''}>${l}</option>`).join('')}</select></div><div class="field full"><label for="settings-budget">Presupuesto mensual general (${escapeHtml(currency())})</label><input id="settings-budget" name="monthlyBudget" type="number" min="0" step="1000" value="${Number(s.monthlyBudget||0)}"></div></div></div>
-  <div class="card">${section('Tus datos','')}<p class="record-meta">La información se guarda en este navegador y no se sincroniza con otros dispositivos. Exporta una copia si quieres conservarla o moverla.</p><div class="row"><button class="btn secondary" type="button" data-action="export-data">⇧ Exportar datos</button><label class="btn secondary" for="import-file">Importar copia</label><input class="hidden" id="import-file" type="file" accept="application/json"></div><details class="section"><summary>Instalar en el celular</summary><p class="record-meta">Abre esta página con HTTPS. En Android, usa el menú del navegador y elige “Instalar app” o “Añadir a pantalla principal”. En iPhone, abre Compartir en Safari y toca “Añadir a pantalla de inicio”.</p></details><div class="divider"></div><button class="btn danger" type="button" data-action="clear-data">Borrar todos mis datos</button></div><button class="btn full" type="submit">Guardar ajustes</button></form>`;
+  <div class="card">${section('Tus datos','')}<p class="record-meta">El panel comienza vacío para que registres tus propios datos. Todo se guarda en este navegador y no se sincroniza con otros dispositivos. Exporta una copia para respaldarlos o moverlos.</p><div class="row"><button class="btn secondary" type="button" data-action="export-data">⇧ Exportar datos</button><label class="btn secondary" for="import-file">Importar copia</label><input class="hidden" id="import-file" type="file" accept="application/json"></div><details class="section"><summary>Instalar en el celular</summary><p class="record-meta">Abre esta página con HTTPS. En Android, usa el menú del navegador y elige “Instalar app” o “Añadir a pantalla principal”. En iPhone, abre Compartir en Safari y toca “Añadir a pantalla de inicio”.</p></details><div class="divider"></div><button class="btn danger" type="button" data-action="clear-data">Borrar todos mis datos</button></div><button class="btn full" type="submit">Guardar ajustes</button></form>`;
 }
 
 function morePage(){
@@ -353,7 +326,7 @@ function render(){
   const views={home:homePage,tasks:tasksPage,expenses:moneyPage,notes:notesPage,study:studyPage,subjects:subjectsPage,grades:gradesPage,schedule:schedulePage,calendar:calendarPage,habits:habitsPage,pomodoro:pomodoroPage,personal:personalPage,settings:settingsPage,more:morePage,search:searchPage};
   appView.innerHTML=(views[currentPage]||homePage)();
   $$('[data-page]').forEach(node=>{const active=node.classList.contains('mode-link')?node.dataset.page===currentPage||(node.dataset.page==='study'&&currentPage==='subjects'):node.classList.contains('fixed-more')?currentPage==='more':node.dataset.page===currentPage;node.classList.toggle('active',active);});
-  updateIcons();updateProfile();updateNotificationCount();document.body.dataset.page=currentPage;
+  updateIcons();updateProfile();updateThemeControl();updateNotificationCount();document.body.dataset.page=currentPage;
   const track=$('#mode-track'),activeMode=$('.mode-link.active',track||document);if(track&&activeMode){const offset=activeMode.getBoundingClientRect().left-track.getBoundingClientRect().left+track.scrollLeft;track.scrollTo({left:Math.max(0,offset-track.clientWidth/2+activeMode.clientWidth/2),behavior:'smooth'});}
 }
 function go(page){currentPage=page;closeModal();if(page==='calendar'&&calendarMode==='year')calendarCursor=new Date(calendarCursor.getFullYear(),calendarCursor.getMonth(),1,12);if(location.hash!==`#${page}`)history.pushState(null,'',`#${page}`);render();window.scrollTo({top:0,behavior:'smooth'});}
@@ -405,6 +378,7 @@ document.addEventListener('click',event=>{
   switch(action){
     case 'open-quick':quickModal();break;
     case 'notifications':openNotifications();break;
+    case 'toggle-theme':state.settings.theme=state.settings.theme==='light'?'dark':'light';save();render();showToast(state.settings.theme==='light'?'Tema claro activado.':'Tema oscuro activado.');break;
     case 'scroll-modes':{const track=$('#mode-track');track?.scrollBy({left:Number(buttonEl.dataset.direction||1)*Math.max(200,track.clientWidth*.72),behavior:'smooth'});break;}
     case 'close-modal':closeModal();break;
     case 'search':globalSearch=$('#home-search')?.value.trim()||'';go('search');break;
@@ -465,6 +439,3 @@ try{if(!localStorage.getItem(STORAGE_KEY))localStorage.setItem(STORAGE_KEY,JSON.
 updateDate();updateProfile();render();setInterval(updateDate,60_000);timerInterval=setInterval(timerTick,1000);
 window.addEventListener('hashchange',()=>{const page=location.hash.slice(1);if(validPages.includes(page))go(page);});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
-
-
-

@@ -1717,3 +1717,54 @@ body[data-page="settings"] {
 }
 
 }
+/* Tema claro: superficies suaves, texto legible y acentos adaptados. */
+:root[data-theme="light"] .card-accent {
+  background: linear-gradient(135deg, #eef0ff 0%, #e9fbf7 100%);
+  border-color: #d4dcf1;
+}
+:root[data-theme="light"] .card-accent .donut {
+  background: conic-gradient(var(--teal) calc(var(--pct)*1%), var(--ring-track) 0);
+}
+:root[data-theme="light"] .donut::before,
+:root[data-theme="light"] .timer-ring::before {
+  background: var(--ring-center);
+}
+:root[data-theme="light"] .timer-ring {
+  background: conic-gradient(var(--teal) var(--timer-progress, 0%), var(--ring-track) 0);
+}
+:root[data-theme="light"] .module-tone-0 {
+  --module-color:#e9e7ff;
+  --module-ink:#5545ac;
+}
+:root[data-theme="light"] .module-tone-1 {
+  --module-color:#dcf5ef;
+  --module-ink:#126b5f;
+}
+:root[data-theme="light"] .module-tone-2 {
+  --module-color:#fff0d3;
+  --module-ink:#82520d;
+}
+:root[data-theme="light"] .module-tone-3 {
+  --module-color:#e2efff;
+  --module-ink:#285b91;
+}
+:root[data-theme="light"] .module-tone-4 {
+  --module-color:#ffe5ed;
+  --module-ink:#9b3e60;
+}
+:root[data-theme="light"] .module-tone-5 {
+  --module-color:#f0e6fa;
+  --module-ink:#704590;
+}
+:root[data-theme="light"] .bottom-nav {
+  box-shadow: 0 -10px 34px #26365712;
+}
+:root[data-theme="light"] .btn.danger {
+  background: var(--danger-card);
+  color: var(--danger-text);
+  border-color: var(--danger-border);
+}
+.theme-toggle svg {
+  width:20px;
+  height:20px;
+}

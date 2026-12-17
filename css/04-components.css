@@ -29,8 +29,8 @@
   padding:20px
 }
 .card-accent {
-  background:#1b2040;
-  border-color:#343d72
+  background:var(--accent-card);
+  border-color:var(--accent-border)
 }
 .section {
   margin:26px 0
@@ -83,9 +83,9 @@
   color:var(--muted)
 }
 .btn.danger {
-  background:#3b222b;
-  color:#ffb0b6;
-  border-color:#623743
+  background:var(--danger-card);
+  color:var(--danger-text);
+  border-color:var(--danger-border)
 }
 .btn.small {
   padding:9px 12px;

@@ -225,6 +225,10 @@
   color:var(--teal);
   font-weight:800
 }
+.mini-days span.has-reminder {
+  color:var(--red);
+  font-weight:900
+}
 .tabs {
   display:flex;
   background:var(--card2);

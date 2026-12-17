@@ -1774,3 +1774,37 @@ body[data-page="settings"] {
   width:20px;
   height:20px;
 }
+.monthly-chart .month-bar {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-end;
+  gap:5px;
+  height:100%;
+  min-width:0
+}
+.monthly-chart .month-bar-pair {
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  gap:4px;
+  flex:1;
+  min-height:0;
+  width:100%
+}
+.monthly-chart .month-bar-pair i {
+  display:block;
+  align-self:flex-end;
+  width:min(15px,40%);
+  min-height:0;
+  border-radius:6px 6px 2px 2px
+}
+.monthly-chart .month-bar-pair i.income {
+  background:var(--teal)
+}
+.monthly-chart .month-bar-pair i.expense {
+  background:var(--purple)
+}
+.monthly-chart .month-bar>small {
+  height:16px
+}

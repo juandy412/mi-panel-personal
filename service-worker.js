@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mi-panel-static-v4';
+const CACHE_NAME = 'mi-panel-static-v5';
 const APP_FILES = [
   './', './index.html', './manifest.json', './icon.svg',
   './js/load-components.js', './js/app.js',
@@ -11,7 +11,7 @@ const APP_FILES = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => Promise.all(APP_FILES.map(file => cache.add(file).catch(() => null)))));
   self.skipWaiting();
 });
 

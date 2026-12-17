@@ -26,6 +26,23 @@
     <div id="sidebar-slot"></div>
     <main class="main-area">
       <div id="header-slot"></div>
+      <nav class="mode-carousel" aria-label="Todas las secciones">
+        <button class="mode-arrow" data-action="scroll-modes" data-direction="-1" aria-label="Secciones anteriores">‹</button>
+        <div class="mode-track" id="mode-track">
+          <button class="mode-link" data-page="home"><span data-symbol="home"></span>Inicio</button>
+          <button class="mode-link" data-page="tasks"><span data-symbol="tasks"></span>Tareas</button>
+          <button class="mode-link" data-page="expenses"><span data-symbol="wallet"></span>Finanzas</button>
+          <button class="mode-link" data-page="subjects"><span data-symbol="school"></span>Universidad</button>
+          <button class="mode-link" data-page="schedule"><span data-symbol="calendar"></span>Horario</button>
+          <button class="mode-link" data-page="calendar"><span data-symbol="event"></span>Calendario</button>
+          <button class="mode-link" data-page="notes"><span data-symbol="notes"></span>Notas</button>
+          <button class="mode-link" data-page="habits"><span data-symbol="habits"></span>Hábitos</button>
+          <button class="mode-link" data-page="pomodoro"><span data-symbol="timer"></span>Pomodoro</button>
+          <button class="mode-link" data-page="personal"><span data-symbol="heart"></span>Vida diaria</button>
+          <button class="mode-link" data-page="settings"><span data-symbol="settings"></span>Ajustes</button>
+        </div>
+        <button class="mode-arrow" data-action="scroll-modes" data-direction="1" aria-label="Siguientes secciones">›</button>
+      </nav>
       <div id="app-view" tabindex="-1"></div>
     </main>
   </div>

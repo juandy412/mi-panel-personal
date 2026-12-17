@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mi-panel-static-v2';
+const CACHE_NAME = 'mi-panel-static-v3';
 const APP_FILES = [
   './', './index.html', './manifest.json', './icon.svg',
   './js/load-components.js', './js/app.js',

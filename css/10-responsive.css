@@ -401,16 +401,22 @@ body[data-page="settings"] {
 .notification-count {
   display:none;
   position:absolute;
-  top:5px;
-  right:5px;
-  width:8px;
-  height:8px;
-  border-radius:50%;
+  top:-7px;
+  right:-7px;
+  min-width:16px;
+  height:16px;
+  padding:0 3px;
+  border-radius:999px;
   background:var(--red);
-  border:2px solid var(--card)
+  border:2px solid var(--bg);
+  color:#fff;
+  place-items:center;
+  font:800 8px/1 system-ui,sans-serif;
+  pointer-events:none;
+  z-index:2
 }
 .notification-count.has-count {
-  display:block
+  display:grid
 }
 .add-header {
   font-size:22px!important;

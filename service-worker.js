@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mi-panel-static-v8';
+const CACHE_NAME = 'mi-panel-static-v10';
 const APP_FILES = [
   './', './index.html', './manifest.json', './icon.svg',
   './js/load-components.js', './js/app.js',
@@ -17,22 +17,24 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(
-    keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
+    keys.filter(key => key.startsWith('mi-panel-static-') && key !== CACHE_NAME).map(key => caches.delete(key))
   )));
   self.clients.claim();
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
+  const requestUrl = new URL(event.request.url);
+  if (event.request.method !== 'GET' || requestUrl.origin !== self.location.origin || !requestUrl.href.startsWith(self.registration.scope)) return;
   event.respondWith(fetch(event.request).then(response => {
-    if (!response.ok || new URL(event.request.url).origin !== self.location.origin) return response;
+    if (!response.ok) return response;
     return caches.open(CACHE_NAME).then(cache => {
       cache.put(event.request, response.clone());
       return response;
     });
-  }).catch(() => caches.match(event.request).then(cached => {
+  }).catch(() => caches.open(CACHE_NAME).then(async cache => {
+    const cached = await cache.match(event.request);
     if (cached) return cached;
-    if (event.request.mode === 'navigate') return caches.match('./index.html');
+    if (event.request.mode === 'navigate') return cache.match('./index.html');
     return Response.error();
   })));
 });

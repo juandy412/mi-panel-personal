@@ -64,7 +64,11 @@ const STORAGE_KEY='mi-panel-organizacion-v2';
 let state;
 try { state=JSON.parse(localStorage.getItem(STORAGE_KEY)) || makeSeed(); }
 catch { state=makeSeed(); }
-function save(){ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); updateProfile(); }
+function save(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}
+  catch(error){console.error('No se pudieron guardar los datos en este navegador.',error);showToast('No se pudo guardar. Revisa el espacio disponible del navegador.');}
+  updateProfile();
+}
 function normalize(){
   const defaults=makeSeed();
   state={...defaults,...state,settings:{...defaults.settings,...state.settings},budgets:{...defaults.budgets,...state.budgets},pomodoro:{...defaults.pomodoro,...state.pomodoro}};
@@ -106,7 +110,7 @@ function openNotifications(){
   modalRoot.innerHTML=`<div class="modal-backdrop notification-backdrop" data-action="close-modal"><section class="modal notifications-panel" role="dialog" aria-modal="true" aria-labelledby="notifications-title"><div class="modal-head"><div><div class="heading-kicker">Tu panel / Avisos</div><h2 id="notifications-title">Lo que requiere atención</h2></div><button class="icon-action" data-action="close-modal" aria-label="Cerrar">✕</button></div><div class="notification-list">${items.length?items.map(item=>`<button class="notification-row ${item.urgent?'urgent':''}" data-page="${item.page}"><span class="notification-mark">${icon(item.urgent?'bell':'calendar')}</span><span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.meta)}</small></span><span class="notification-arrow">›</span></button>`).join(''):'<div class="empty-state"><strong>Todo tranquilo</strong>No hay tareas ni fechas próximas en los siguientes 7 días.</div>'}</div><button class="btn secondary full" data-page="calendar">Abrir calendario</button></section></div>`;
   updateIcons();
 }
-function updateNotificationCount(){const node=$('#notification-count');if(!node)return;const due=state.tasks.filter(t=>!t.done&&t.date<=today()).length+state.bills.filter(b=>!b.paid&&b.date<=today()).length+state.reminders.filter(r=>r.date===today()).length;node.textContent=due>9?'9+':String(due);node.classList.toggle('has-count',due>0);}
+function updateNotificationCount(){const node=$('#notification-count');if(!node)return;const count=notificationItems().length;node.textContent=count>9?'9+':String(count);node.classList.toggle('has-count',count>0);}
 function taskCard(task,compact=false){
   const subject=subjectById(task.subjectId), priority=task.priority==='Alta'?'red':task.priority==='Media'?'':'teal';
   return `<div class="task-row ${task.done?'done':''}"><button class="task-check ${task.done?'checked':''}" data-action="toggle-task" data-id="${task.id}" aria-label="${task.done?'Marcar pendiente':'Marcar hecha'}"></button><div class="grow"><div class="task-title">${escapeHtml(task.title)}</div><div class="record-meta">${escapeHtml(subject?.name||'Personal')} · ${escapeHtml(taskDateLabel(task.date))}${task.details&&!compact?` · ${escapeHtml(task.details)}`:''}</div></div>${chip(escapeHtml(task.priority||'Media'),priority)}<button class="icon-action" data-action="edit" data-type="task" data-id="${task.id}" aria-label="Editar tarea">✎</button><button class="icon-action" data-action="delete" data-type="task" data-id="${task.id}" aria-label="Borrar tarea">×</button></div>`;
@@ -292,14 +296,14 @@ function textareaField(name,label,value='',full=true){return `<div class="field 
 function modalFields(type,item={}){
   const subjectOptions=[['','Sin materia'],...state.subjects.map(s=>[s.id,s.name])];
   if(type==='task')return inputField('title','Nombre de la tarea',item.title||'','text',true,true)+inputField('date','Fecha límite',item.date||today(),'date',true)+selectField('subjectId','Materia',item.subjectId||'',subjectOptions)+selectField('priority','Prioridad',item.priority||'Media',[['Baja','Baja'],['Media','Media'],['Alta','Alta']])+textareaField('details','Notas (opcional)',item.details||'');
-  if(type==='transaction')return inputField('title','Descripción',item.title||'','text',true,true)+inputField('amount','Valor',item.amount||'','number',true,false,'min="0" step="100"')+selectField('type','Tipo',item.type||'expense',[['expense','Gasto'],['income','Ingreso']])+selectField('category','Categoría',item.category||'Comida',[['Comida','Comida'],['Transporte','Transporte'],['Estudio','Estudio'],['Ocio','Ocio'],['Ahorro','Ahorro'],['Ingreso','Ingreso'],['Otros','Otros']])+inputField('date','Fecha',item.date||today(),'date',true);
+  if(type==='transaction')return inputField('title','Descripción',item.title||'','text',true,true)+inputField('amount','Valor',item.amount||'','number',true,false,'min="1" step="1"')+selectField('type','Tipo',item.type||'expense',[['expense','Gasto'],['income','Ingreso']])+selectField('category','Categoría',item.category||'Comida',[['Comida','Comida'],['Transporte','Transporte'],['Estudio','Estudio'],['Ocio','Ocio'],['Ahorro','Ahorro'],['Ingreso','Ingreso'],['Otros','Otros']])+inputField('date','Fecha',item.date||today(),'date',true);
   if(type==='note')return inputField('title','Título',item.title||'','text',true,true)+selectField('subjectId','Carpeta / materia',item.subjectId||'',subjectOptions,true)+textareaField('text','Tu apunte',item.text||'');
-  if(type==='subject')return inputField('name','Nombre de la materia',item.name||'','text',true,true)+inputField('grade','Promedio (0 a 5)',item.grade??'','number',false)+inputField('teacher','Docente (opcional)',item.teacher||'')+inputField('room','Aula habitual',item.room||'')+inputField('color','Color de la materia',item.color||'#7d88ff','color');
-  if(type==='grade')return selectField('subjectId','Materia',item.subjectId||'',subjectOptions,true)+inputField('name','Actividad o corte',item.name||'','text',true)+inputField('grade','Nota (0 a 5)',item.grade??'','number',true,false,'min="0" max="5" step="0.1"')+inputField('weight','Porcentaje de la nota final',item.weight||'','number',true,false,'min="0" max="100" step="1"');
+  if(type==='subject')return inputField('name','Nombre de la materia',item.name||'','text',true,true)+inputField('grade','Promedio (0 a 5)',item.grade??'','number',false,false,'min="0" max="5" step="0.1"')+inputField('teacher','Docente (opcional)',item.teacher||'')+inputField('room','Aula habitual',item.room||'')+inputField('color','Color de la materia',item.color||'#7d88ff','color');
+  if(type==='grade')return selectField('subjectId','Materia',item.subjectId||'',subjectOptions,true)+inputField('name','Actividad o corte',item.name||'','text',true)+inputField('grade','Nota (0 a 5)',item.grade??'','number',true,false,'min="0" max="5" step="0.1"')+inputField('weight','Porcentaje de la nota final',item.weight||'','number',true,false,'min="1" max="100" step="1"');
   if(type==='class')return selectField('subjectId','Materia',item.subjectId||'',subjectOptions,true)+selectField('day','Día',item.day??1,[[1,'Lunes'],[2,'Martes'],[3,'Miércoles'],[4,'Jueves'],[5,'Viernes'],[6,'Sábado'],[0,'Domingo']])+inputField('start','Hora de inicio',item.start||'07:00','time',true)+inputField('end','Hora de fin',item.end||'08:00','time',true)+inputField('room','Salón o lugar',item.room||'','text',false,true);
-  if(type==='habit')return inputField('name','Nombre del hábito',item.name||'','text',true,true)+inputField('target','Meta diaria',item.target||1,'number',true)+inputField('unit','Unidad (vasos, minutos…)',item.unit||'veces','text',true);
-  if(type==='goal')return inputField('name','Nombre de la meta',item.name||'','text',true,true)+inputField('current','Progreso actual',item.current||0,'number',true)+inputField('target','Meta total',item.target||1,'number',true)+inputField('unit','Unidad (o $ para dinero)',item.unit||'tareas','text',true);
-  if(type==='wish')return inputField('name','¿Qué quieres conseguir?',item.name||'','text',true,true)+inputField('target','Precio o meta de ahorro',item.target||'','number',true)+inputField('saved','Ya ahorré',item.saved||0,'number',true);
+  if(type==='habit')return inputField('name','Nombre del hábito',item.name||'','text',true,true)+inputField('target','Meta diaria',item.target||1,'number',true,false,'min="1" step="1"')+inputField('unit','Unidad (vasos, minutos…)',item.unit||'veces','text',true);
+  if(type==='goal')return inputField('name','Nombre de la meta',item.name||'','text',true,true)+inputField('current','Progreso actual',item.current||0,'number',true,false,'min="0" step="1"')+inputField('target','Meta total',item.target||1,'number',true,false,'min="1" step="1"')+inputField('unit','Unidad (o $ para dinero)',item.unit||'tareas','text',true);
+  if(type==='wish')return inputField('name','¿Qué quieres conseguir?',item.name||'','text',true,true)+inputField('target','Precio o meta de ahorro',item.target||'','number',true,false,'min="1" step="1"')+inputField('saved','Ya ahorré',item.saved||0,'number',true,false,'min="0" step="1"');
   if(type==='reminder')return inputField('title','Título',item.title||'','text',true,true)+inputField('date','Fecha',item.date||today(),'date',true)+selectField('kind','Tipo',item.kind||'Personal',[['Personal','Personal'],['Cumpleaños','Cumpleaños'],['Entrega','Entrega'],['Festivo','Festivo'],['Recordatorio','Recordatorio']]);
   if(type==='bill')return inputField('title','Nombre del pago',item.title||'','text',true,true)+inputField('amount','Valor estimado',item.amount||'','number',true,false,'min="0" step="100"')+inputField('date','Fecha límite',item.date||today(),'date',true)+selectField('paid','Estado',String(Boolean(item.paid)),[['false','Pendiente'],['true','Pagado']]);
   if(type==='shopping')return inputField('name','Qué necesitas',item.name||'','text',true,true)+inputField('quantity','Cantidad o detalle',item.quantity||'','text',false,true);
@@ -340,11 +344,16 @@ function removeItem(type,itemId){
   save();render();showToast('Elemento borrado.');
 }
 function toggleTask(taskId){const task=state.tasks.find(t=>t.id===taskId);if(!task)return;task.done=!task.done;save();render();showToast(task.done?'Tarea completada.':'Tarea pendiente.');}
-function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`mi-panel-copia-${today()}.json`;a.click();URL.revokeObjectURL(url);showToast('Copia de tus datos descargada.');}
+function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`mi-panel-copia-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('Copia de tus datos descargada.');}
 function importData(file){if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const imported=JSON.parse(reader.result);if(!imported||!Array.isArray(imported.tasks)||!Array.isArray(imported.subjects))throw new Error('Formato');state=imported;normalize();save();render();showToast('Copia importada.');}catch{showToast('No se pudo leer esa copia.');}};reader.readAsText(file);}
 
 function saveForm(event){
   event.preventDefault();const form=event.currentTarget,type=form.dataset.type,formData=new FormData(form),values=Object.fromEntries(formData.entries());
+  if(type==='class'&&values.end<=values.start){showToast('La hora de fin debe ser posterior a la hora de inicio.');return;}
+  if(type==='grade'&&(Number(values.grade)<0||Number(values.grade)>5||Number(values.weight)<1||Number(values.weight)>100)){showToast('Revisa la nota (0 a 5) y el porcentaje (1 a 100).');return;}
+  if(type==='subject'&&values.grade!==''&&(Number(values.grade)<0||Number(values.grade)>5)){showToast('El promedio debe estar entre 0 y 5.');return;}
+  if(type==='goal'&&Number(values.current)>Number(values.target)){showToast('El progreso no puede superar la meta total.');return;}
+  if(type==='wish'&&Number(values.saved)>Number(values.target)){showToast('Lo ahorrado no puede superar el precio o meta.');return;}
   if(type==='budget'){
     state.settings.monthlyBudget=Math.max(0,Number(values.monthlyBudget||0));for(const category of ['Comida','Transporte','Estudio','Ocio'])state.budgets[category]=Math.max(0,Number(values[`budget-${category}`]||0));
   }else if(type==='wish-saving'){
@@ -363,7 +372,7 @@ function saveForm(event){
 }
 
 document.addEventListener('click',event=>{
-  const navButton=event.target.closest('[data-page]');if(navButton){go(navButton.dataset.page);return;}
+  const navButton=event.target.closest('button[data-page],a[data-page]');if(navButton){go(navButton.dataset.page);return;}
   const modalChoice=event.target.closest('[data-modal]');if(modalChoice){openForm(modalChoice.dataset.modal,modalChoice.dataset.id||null);return;}
   if(event.target.classList.contains('modal-backdrop')){closeModal();return;}
   const filter=event.target.closest('[data-filter]');if(filter){taskFilter=filter.dataset.filter;render();return;}

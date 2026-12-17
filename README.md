@@ -2,6 +2,15 @@
 
 Panel para una sola persona, hecho con HTML, CSS y JavaScript sin frameworks ni servidor de datos. Los registros se guardan en el navegador mediante localStorage.
 
+## Funciones incluidas
+
+- **Finanzas**: balance mensual, presupuesto, gastos por categoría, gráfica de seis meses, comparación con el mes anterior y movimientos editables con filtros.
+- **Universidad**: materias con docente y salón, horario por día, notas ponderadas por actividad y apuntes por materia.
+- **Vida diaria**: pagos con fecha y estado, lista de compras, deseos de ahorro y fechas importantes.
+- **Inicio**: resumen compacto de tareas, siguiente clase, finanzas y acceso al espacio universitario.
+
+La sección académica es un organizador personal: no se conecta ni importa notas desde la UFPS. El enlace a Divisist abre el portal oficial en otra pestaña. En las notas, introduce las ponderaciones definidas por cada materia.
+
 ## Abrirlo en Visual Studio Code
 
 1. Descomprime el ZIP del proyecto.

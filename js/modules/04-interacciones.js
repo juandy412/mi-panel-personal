@@ -68,6 +68,7 @@ document.addEventListener('input',event=>{
 });
 function updateGradeCalculator(target){const block=target.closest('.grade-calculator'),subject=subjectById(target.dataset.gradeTarget);if(!block||!subject)return;const decimals=block.querySelector('[data-grade-decimals]')?.value||'1',settings={target:target.value||'0',decimals};gradeCalculatorSettings[target.dataset.gradeTarget]=settings;const output=block.querySelector('[data-grade-result]');if(output)output.textContent=gradeTargetMessage(subject,settings.target,Number(decimals));}
 document.addEventListener('change',event=>{
+  if(event.target.id==='task-priority-filter'){taskPriorityFilter=event.target.value||'all';render();}
   if(event.target.id==='settings-theme'){document.documentElement.dataset.theme=event.target.value==='light'?'light':'dark';}
   if(event.target.matches('input[name="alerts"]')){const form=event.target.closest('#record-form');if(form)form.dataset.alertsCustomized='true';}
   if(event.target.id==='field-subjectId'&&event.target.closest('#record-form')?.dataset.type==='grade'){const form=event.target.closest('#record-form'),subjectId=event.target.value,old=Object.fromEntries(new FormData(form).entries());old.subjectId=subjectId;form.querySelector('.form-grid').innerHTML=modalFields('grade',old);}
@@ -78,6 +79,10 @@ document.addEventListener('change',event=>{
   if(event.target.id==='pomodoro-task'){state.pomodoro.taskId=event.target.value;save();render();showToast(state.pomodoro.taskId?'Tarea vinculada al enfoque.':'Temporizador sin tarea vinculada.');}
   if(event.target.id==='import-file')importData(event.target.files?.[0]);
 });
+function syncModalViewport(){const viewport=window.visualViewport;if(!viewport)return;document.documentElement.style.setProperty('--modal-viewport-height',`${viewport.height}px`);document.documentElement.style.setProperty('--modal-viewport-top',`${viewport.offsetTop}px`);document.documentElement.style.setProperty('--modal-max-height',`${Math.max(220,viewport.height*.9)}px`);}
+function keepFocusedModalFieldVisible(event){const field=event.target;if(!field.matches('input,select,textarea,[contenteditable="true"]'))return;window.setTimeout(()=>{const modal=modalRoot.querySelector('.form-modal'),grid=modal?.querySelector('.form-grid'),actions=modal?.querySelector('.form-actions');if(!modal||!grid||!modal.contains(field))return;const visibleBottom=(actions?.getBoundingClientRect().top??modal.getBoundingClientRect().bottom)-8,rect=field.getBoundingClientRect();if(rect.bottom>visibleBottom)grid.scrollTop+=rect.bottom-visibleBottom+12;else if(rect.top<grid.getBoundingClientRect().top)grid.scrollTop-=grid.getBoundingClientRect().top-rect.top+12;},120);}
+modalRoot.addEventListener('focusin',keepFocusedModalFieldVisible);
+syncModalViewport();window.visualViewport?.addEventListener('resize',syncModalViewport);window.visualViewport?.addEventListener('scroll',syncModalViewport);window.addEventListener('resize',syncModalViewport);
 $('#search-toggle').addEventListener('click',()=>{globalSearch='';go('search');setTimeout(()=>$('#global-search-input')?.focus(),50);});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&modalRoot.innerHTML){closeModal();return;}if(event.key==='Tab'){const dialog=modalRoot.querySelector('[role=dialog]');if(!dialog)return;const items=[...dialog.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])')];if(!items.length)return;const first=items[0],last=items[items.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}});
 
@@ -87,6 +92,7 @@ const validPages=['home','tasks','expenses','notes','study','subjects','grades',
 if(validPages.includes(location.hash.slice(1)))currentPage=location.hash.slice(1);
 try{if(!localStorage.getItem(STORAGE_KEY))localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}
 updateDate();updateProfile();render();setInterval(updateDate,60_000);timerInterval=setInterval(timerTick,1000);
+try{if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){requestAnimationFrame(()=>{document.body.classList.add('app-entering');window.setTimeout(()=>document.body.classList.remove('app-entering'),1300);});}}catch{}
 window.addEventListener('hashchange',()=>{const page=location.hash.slice(1);if(validPages.includes(page))go(page);});
 window.addEventListener('popstate',()=>{if(modalRoot.innerHTML){closeModal({fromPopstate:true});return;}const page=location.hash.slice(1);if(validPages.includes(page)&&page!==currentPage){currentPage=page;render();window.scrollTo({top:0,behavior:'smooth'});}});
 let waitingWorker=null;if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./service-worker.js').then(reg=>{const offer=w=>{waitingWorker=w;const banner=$('#update-banner');if(banner)banner.hidden=false;};if(reg.waiting)offer(reg.waiting);reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',()=>{if(reg.installing.state==='installed'&&navigator.serviceWorker.controller)offer(reg.installing);}));navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload());}).catch(error=>console.warn('No se pudo registrar el modo instalable.',error));

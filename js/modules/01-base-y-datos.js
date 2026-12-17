@@ -105,7 +105,7 @@ const money=(value)=>`${currency()} ${Number(value||0).toLocaleString('es-CO')}`
 const subjectById=(subjectId)=>state.subjects.find(item=>item.id===subjectId);
 const subjectName=(subjectId)=>subjectById(subjectId)?.name||'Personal';
 function subjectEntries(subject){return state.grades.filter(grade=>grade.subjectId===subject.id);}
-function previousScores(subject){const entries=subjectEntries(subject),byStage={};for(const stage of ['previa1','previa2'])byStage[stage]=entries.find(entry=>entry.stage===stage);const third=entries.filter(entry=>entry.stage==='previa3');byStage.previa3=third.length?{grade:third.reduce((sum,entry)=>sum+Number(entry.grade),0)/third.length,count:third.length}:null;return byStage;}
+function previousScores(subject){const entries=subjectEntries(subject),byStage={};for(const stage of ['previa1','previa2','previa3'])byStage[stage]=entries.find(entry=>entry.stage===stage)||null;return byStage;}
 function previousAverage(subject){const scores=previousScores(subject);return Object.values(scores).every(Boolean)?Object.values(scores).reduce((sum,entry)=>sum+Number(entry.grade),0)/3:null;}
 function subjectExactAverage(subject){
   const entries=subjectEntries(subject);if(subject.needsGradeReview)return null;if(!entries.length)return subject.grade==null||subject.grade===''?null:Number(subject.grade);
@@ -137,17 +137,21 @@ function notificationItems(){
   const cutoff=dateKey(shiftDate(new Date(),7));
   const tasks=state.tasks.filter(t=>!t.done&&t.date&&t.date<=cutoff).map(t=>({id:t.id,title:t.title,meta:`${t.taskType||'Tarea'} · ${t.time?`${t.time} · `:''}${taskDateLabel(t.date)}`,page:'tasks',date:t.date,urgent:t.date<=today()}));
   const bills=state.bills.filter(b=>!b.paid&&b.date&&b.date<=cutoff).map(b=>({id:b.id,title:b.title,meta:`Pago ${money(b.amount)} · ${taskDateLabel(b.date)}`,page:'personal',date:b.date,urgent:b.date<=today()}));
-  const reminders=state.reminders.filter(r=>r.date&&r.date<=cutoff).map(r=>({id:r.id,title:r.title,meta:`${r.kind} · ${taskDateLabel(r.date)}`,page:'personal',date:r.date,urgent:r.date<=today()}));
+  const reminders=state.reminders.filter(r=>r.date&&r.date>=today()&&r.date<=cutoff).map(r=>({id:r.id,title:r.title,meta:`${r.kind} · ${taskDateLabel(r.date)}`,page:'personal',date:r.date,urgent:r.date===today()}));
   const classes=[];for(let offset=0;offset<=7;offset++){const date=shiftDate(new Date(),offset);classListFor(date).filter(item=>offset>0||item.start>=new Date().toTimeString().slice(0,5)).forEach(item=>classes.push({id:item.id,title:subjectName(item.subjectId),meta:`Clase · ${item.start} · ${item.room||subjectById(item.subjectId)?.room||'Salón por confirmar'} · ${taskDateLabel(dateKey(date))}`,page:'schedule',date:dateKey(date),urgent:offset===0}));}
   return [...tasks,...bills,...reminders,...classes].sort((a,b)=>Number(b.urgent)-Number(a.urgent)||String(a.date).localeCompare(String(b.date))).slice(0,18);
 }
-function eventAlertList(){return [...state.tasks.filter(item=>!item.done).map(item=>({kind:item.taskType==='Entrega'?'entrega':'tarea',item})),...state.bills.filter(item=>!item.paid).map(item=>({kind:'pago',item})),...state.reminders.map(item=>({kind:'fecha',item}))];}
+function eventAlertList(){
+  const events=[...state.tasks.filter(item=>!item.done).map(item=>({kind:item.taskType==='Entrega'?'entrega':'tarea',item})),...state.bills.filter(item=>!item.paid).map(item=>({kind:'pago',item})),...state.reminders.map(item=>({kind:'fecha',item}))],now=new Date(),clock=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  for(let offset=0;offset<=7;offset++){const date=shiftDate(now,offset),dateString=dateKey(date);for(const lesson of classListFor(date)){if(offset===0&&lesson.start<=clock)continue;const subject=subjectById(lesson.subjectId);events.push({kind:'clase',item:{...lesson,id:`${lesson.scheduleGroupId||lesson.id}:${dateString}`,title:subject?.name||'Clase',date:dateString,time:lesson.start,room:lesson.room||subject?.room||'',kind:'clase',alerts:Array.isArray(lesson.alerts)?lesson.alerts:['day']}});}}
+  return events;
+}
 function pruneAlertLog(){if(!state.alertLog||typeof state.alertLog!=='object')return false;const cutoff=Date.now()-30*24*60*60*1000;let changed=false;for(const [key,value] of Object.entries(state.alertLog)){if(!Number.isFinite(Number(value))||Number(value)<cutoff){delete state.alertLog[key];changed=true;}}return changed;}
 function alertPreferences(item){if(Array.isArray(item.alerts))return [...new Set(item.alerts.filter(value=>['day','same','hour'].includes(value)))];return item.alert&&item.alert!=='none'?[item.alert]:[];}
-function alertDue(item,preference){if(!preference||!item.date)return null;const todayKey=today(),tomorrowKey=dateKey(shiftDate(new Date(),1));
-  if(preference==='day'&&(item.date===tomorrowKey||item.date===todayKey)){const dayBefore=dateKey(shiftDate(fromKey(item.date),-1));return {key:`${item.id}:day:${dayBefore}`,title:item.date===tomorrowKey?'Mañana vence':'Hoy vence',body:item.title};}
-  if(preference==='same'&&item.date===todayKey)return {key:`${item.id}:same:${todayKey}`,title:'Hoy vence',body:item.title};
-  if(preference==='hour'&&item.time){const due=fromKey(item.date);const [hours,minutes]=item.time.split(':').map(Number);due.setHours(hours,minutes,0,0);const remaining=due.getTime()-Date.now();if(remaining>0&&remaining<=60*60*1000)return {key:`${item.id}:hour:${item.date}:${item.time}`,title:'Próximo en una hora',body:item.title};}return null;
+function alertDue(item,preference){if(!preference||!item.date)return null;const todayKey=today(),tomorrowKey=dateKey(shiftDate(new Date(),1)),isClass=item.kind==='clase',now=new Date(),clock=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  if(preference==='day'&&((item.date===tomorrowKey&&clock>='18:00')||item.date===todayKey)){return {key:`${item.id}:day:${item.date}`,title:isClass?(item.date===tomorrowKey?'Mañana tienes clase':'Hoy tienes clase'):(item.date===tomorrowKey?'Mañana vence':'Hoy vence'),body:isClass?`${item.title} · ${item.time}${item.room?` · ${item.room}`:''}`:item.title};}
+  if(preference==='same'&&item.date===todayKey)return {key:`${item.id}:same:${todayKey}`,title:isClass?'Tienes clase hoy':'Hoy vence',body:isClass?`${item.title} · ${item.time}${item.room?` · ${item.room}`:''}`:item.title};
+  if(preference==='hour'&&item.time){const due=fromKey(item.date);const [hours,minutes]=item.time.split(':').map(Number);due.setHours(hours,minutes,0,0);const remaining=due.getTime()-Date.now();if(remaining>0&&remaining<=60*60*1000)return {key:`${item.id}:hour:${item.date}:${item.time}`,title:isClass?'Tu clase empieza pronto':'Próximo en una hora',body:isClass?`${item.title} · ${item.time}${item.room?` · ${item.room}`:''}`:item.title};}return null;
 }
 async function notifyDevice(title,body){try{const registration=await navigator.serviceWorker.ready;await registration.showNotification(title,{body,icon:'./icons/panel-192.png',badge:'./icons/panel-192.png',tag:`mi-panel-${Date.now()}`,data:{url:'./#calendar'}});return true;}catch(error){console.warn('No fue posible mostrar una notificación local.',error);return false;}}
 async function checkDueNotifications(){

@@ -193,6 +193,7 @@
 .day-dots i.holiday {
   background:var(--red)
 }
+.day-dots i.bill { background:var(--teal); }
 .year-grid {
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
@@ -229,6 +230,7 @@
   color:var(--red);
   font-weight:900
 }
+.mini-days span.has-bill { color:var(--teal); font-weight:900; }
 .tabs {
   display:flex;
   background:var(--card2);

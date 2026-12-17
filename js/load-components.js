@@ -3,7 +3,6 @@ const loaderScript = document.currentScript;
 const jsDirectory = new URL('./', loaderScript.src);
 const projectDirectory = new URL('../', jsDirectory);
 const parts = [
-  ['#sidebar-slot', 'components/sidebar.html'],
   ['#header-slot', 'components/header.html'],
   ['#footer-slot', 'components/bottom-nav.html'],
   ['#overlays-slot', 'components/overlays.html']

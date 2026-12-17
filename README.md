@@ -9,7 +9,7 @@ Panel para una sola persona, hecho con HTML, CSS y JavaScript sin frameworks ni 
 - **Vida diaria**: pagos con fecha y estado, lista de compras, deseos de ahorro y fechas importantes.
 - **Inicio**: resumen compacto de tareas, siguiente clase, finanzas y acceso al espacio universitario.
 
-La sección académica es un organizador personal: no se conecta ni importa notas desde la UFPS. El enlace a Divisist abre el portal oficial en otra pestaña. En las notas, introduce las ponderaciones definidas por cada materia.
+La sección académica es un organizador personal: no se conecta ni importa notas desde la universidad. El acceso al SIA UFPSO abre el portal oficial en otra pestaña. En las calificaciones, introduce las ponderaciones definidas para cada materia.
 
 ## Abrirlo en Visual Studio Code
 
@@ -23,8 +23,7 @@ Los componentes HTML se cargan con fetch, así que no abras index.html directame
 ## Dónde cambiar cada cosa
 
 - **components/header.html**: fecha, búsqueda y controles superiores.
-- **components/sidebar.html**: navegación lateral para computador.
-- **components/bottom-nav.html**: footer móvil y botón central de agregar.
+- **components/bottom-nav.html**: menú inferior desplazable, botón crear y acceso fijo a Más.
 - **components/overlays.html**: raíz de modales y mensajes.
 - **css/01-tokens.css**: colores y tema claro/oscuro.
 - **css/02-base.css**: tipografía y estilos básicos.

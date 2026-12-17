@@ -1,7 +1,20 @@
-<nav class="bottom-nav" aria-label="Navegación inferior">
-  <button data-page="home"><span data-symbol="home"></span><small>Inicio</small></button>
-  <button data-page="tasks"><span data-symbol="tasks"></span><small>Tareas</small></button>
-  <button class="nav-add" data-action="open-quick" aria-label="Agregar rápidamente"><span data-symbol="plus"></span></button>
-  <button data-page="expenses"><span data-symbol="wallet"></span><small>Finanzas</small></button>
-  <button data-page="more"><span data-symbol="grid"></span><small>Más</small></button>
+<nav class="bottom-nav" aria-label="Todas las secciones">
+  <button class="mode-arrow" data-action="scroll-modes" data-direction="-1" aria-label="Secciones anteriores">‹</button>
+  <div class="bottom-mode-track" id="mode-track">
+    <button class="mode-link" data-page="home"><span data-symbol="home"></span><small>Inicio</small></button>
+    <button class="mode-link" data-page="tasks"><span data-symbol="tasks"></span><small>Tareas</small></button>
+    <button class="mode-link" data-page="expenses"><span data-symbol="wallet"></span><small>Finanzas</small></button>
+    <button class="mode-link" data-page="study"><span data-symbol="school"></span><small>Universidad</small></button>
+    <button class="mode-link" data-page="schedule"><span data-symbol="calendar"></span><small>Horario</small></button>
+    <button class="mode-link" data-page="grades"><span data-symbol="habits"></span><small>Notas</small></button>
+    <button class="mode-link" data-page="calendar"><span data-symbol="event"></span><small>Calendario</small></button>
+    <button class="mode-link" data-page="notes"><span data-symbol="notes"></span><small>Apuntes</small></button>
+    <button class="mode-link" data-page="habits"><span data-symbol="habits"></span><small>Hábitos</small></button>
+    <button class="mode-link" data-page="pomodoro"><span data-symbol="timer"></span><small>Pomodoro</small></button>
+    <button class="mode-link" data-page="personal"><span data-symbol="heart"></span><small>Personal</small></button>
+    <button class="mode-link" data-page="settings"><span data-symbol="settings"></span><small>Ajustes</small></button>
+  </div>
+  <button class="mode-arrow" data-action="scroll-modes" data-direction="1" aria-label="Siguientes secciones">›</button>
+  <button class="nav-add" data-action="open-quick" aria-label="Crear"><span data-symbol="plus"></span></button>
+  <button class="fixed-more" data-page="more"><span data-symbol="grid"></span><small>Más</small></button>
 </nav>

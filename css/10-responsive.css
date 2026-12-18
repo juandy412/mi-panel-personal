@@ -1254,6 +1254,29 @@ body[data-page="settings"] {
 
 /* Text and actions stay inside their controls on narrow screens. */
 
+
+
+
+
+/* Entrada breve de la marca y el contenido, solo al abrir la aplicación. */
+@keyframes panel-content-intro { from { opacity:0; transform:translateY(13px); } to { opacity:1; transform:translateY(0); } }
+body.app-entering #app-view { animation:panel-content-intro .48s ease-out .12s both; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* Ajustes de espacio para anchos estrechos: el texto no se parte letra por letra. */
+
 @media (min-width:760px) {
 .app-shell {
   display:grid;
@@ -1415,6 +1438,12 @@ body[data-page="settings"] {
 .sidebar {
   display:none!important
 }
+}
+
+@media(max-width:900px) {
+.finance-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .finance-stats .stat-card:first-child { grid-column:1/-1; }
+  .finance-stats .stat-value { white-space:nowrap; overflow-wrap:normal; font-size:clamp(11px,3.7vw,21px); font-variant-numeric:tabular-nums; }
 }
 
 @media(max-width:600px) {
@@ -1653,16 +1682,30 @@ body[data-page="settings"] {
   .task-row>.icon-action { width:40px; height:40px; }
   .bottom-nav .mode-link { grid-template-rows:23px minmax(20px,auto); height:61px; }
   .bottom-nav .mode-link small { display:-webkit-box; width:100%; min-width:0; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; overflow-wrap:anywhere; text-align:center; font-size:10px; line-height:1.05; }
-}
 
-/* Entrada breve de la marca y el contenido, solo al abrir la aplicación. */
-@keyframes panel-logo-intro { 0% { opacity:0; transform:translateY(7px) scale(.86); } 68% { opacity:1; transform:translateY(0) scale(1.07); } 100% { opacity:1; transform:translateY(0) scale(1); } }
-@keyframes panel-name-intro { from { opacity:0; transform:translateX(-7px); } to { opacity:1; transform:translateX(0); } }
-@keyframes panel-content-intro { from { opacity:0; transform:translateY(13px); } to { opacity:1; transform:translateY(0); } }
-body.app-entering .app-brand img { animation:panel-logo-intro .48s cubic-bezier(.2,.8,.25,1) both; }
-body.app-entering .app-brand strong { animation:panel-name-intro .34s ease-out .28s both; }
-body.app-entering #app-view { animation:panel-content-intro .43s ease-out .52s both; }
-@media (prefers-reduced-motion:reduce) { body.app-entering .app-brand img,body.app-entering .app-brand strong,body.app-entering #app-view { animation:none!important; } }
+.filter-row { display:flex; flex-wrap:wrap; overflow:visible; align-items:center; }
+  .filter-row .filter-pill { flex:0 0 auto; }
+  .filter-row .filter-select { flex:0 1 150px; min-width:120px; }
+  .filter-pill,.link-button,.chip { white-space:nowrap; word-break:normal; overflow-wrap:normal; max-width:100%; }
+  .link-button,.chip { overflow:hidden; text-overflow:ellipsis; }
+  .personal-lists-grid { grid-template-columns:minmax(0,1fr); }
+  .daily-record-row { display:grid; grid-template-columns:42px minmax(0,1fr) 40px 40px; gap:6px; align-items:center; }
+  .daily-record-row>.task-check { grid-column:1; grid-row:1/3; width:40px; height:40px; }
+  .daily-record-copy { grid-column:2/-1; min-width:0; overflow-wrap:anywhere; }
+  .daily-record-row>.icon-action { width:40px; height:40px; }
+  .daily-record-row>.icon-action[data-action="edit"] { grid-column:3; grid-row:2; }
+  .daily-record-row>.icon-action[data-action="delete"] { grid-column:4; grid-row:2; }
+  .daily-record-row>.task-check+.daily-record-copy { grid-row:1; }
+  .finance-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .finance-stats .stat-card:first-child { grid-column:1/-1; }
+  .finance-stats .stat-value { white-space:nowrap; overflow-wrap:normal; font-size:clamp(11px,3.7vw,21px); letter-spacing:-.035em; font-variant-numeric:tabular-nums; }
+  .calendar-toolbar { width:100%; min-width:0; flex-wrap:wrap; justify-content:space-between; }
+  .calendar-toolbar>.row { flex:1 1 185px; min-width:0; justify-content:flex-start; }
+  .calendar-toolbar>.tabs { flex:0 0 auto; margin-left:auto; }
+  .calendar-toolbar>.row strong { min-width:0; font-size:clamp(14px,5vw,19px)!important; }
+  .bottom-nav .mode-link { width:68px; min-width:68px; }
+  .bottom-nav .mode-link small { display:block; white-space:nowrap; overflow:visible; text-overflow:clip; overflow-wrap:normal; word-break:normal; font-size:9px; letter-spacing:-.25px; }
+}
 
 @media(max-width:560px) {
 .home-finance-summary {
@@ -1693,7 +1736,9 @@ body.app-entering #app-view { animation:panel-content-intro .43s ease-out .52s b
   grid-column:1/-1
 }
 .finance-stats .stat-value {
-  font-size:21px
+  font-size:clamp(11px,3.7vw,21px);
+  white-space:nowrap;
+  overflow-wrap:normal
 }
 .month-switch {
   gap:8px
@@ -1885,8 +1930,8 @@ body.app-entering #app-view { animation:panel-content-intro .43s ease-out .52s b
   width:21px
 }
 .bottom-nav .mode-link {
-  min-width:57px;
-  width:57px
+  min-width:68px;
+  width:68px
 }
 .bottom-nav .nav-add {
   width:45px;
@@ -1906,4 +1951,16 @@ body.app-entering #app-view { animation:panel-content-intro .43s ease-out .52s b
   .topbar-actions { gap:4px; }
   .topbar .icon-button { width:34px; height:34px; }
   .topbar .avatar-small { width:34px; height:34px; }
+}
+
+@media(max-width:320px) {
+.calendar-toolbar>.row { flex-basis:165px; }
+  .calendar-toolbar>.tabs button { padding:7px 9px; }
+  .daily-record-row { grid-template-columns:38px minmax(0,1fr) 36px 36px; gap:5px; }
+  .daily-record-row>.task-check { width:36px; height:36px; }
+  .daily-record-row>.icon-action { width:36px; height:36px; }
+}
+
+@media (prefers-reduced-motion:reduce) {
+body.app-entering #app-view { animation:none!important; }
 }

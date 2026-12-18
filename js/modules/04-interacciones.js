@@ -10,6 +10,7 @@ document.addEventListener('click',event=>{
   const month=event.target.closest('[data-calendar-month]');if(month){calendarCursor=new Date(calendarCursor.getFullYear(),Number(month.dataset.calendarMonth),1,12);calendarMode='month';selectedDate=dateKey(calendarCursor);render();return;}
   const date=event.target.closest('[data-calendar-select]');if(date){selectedDate=date.dataset.calendarSelect;calendarCursor=fromKey(selectedDate);render();return;}
   const buttonEl=event.target.closest('[data-action]');if(!buttonEl)return;
+  if(buttonEl.classList.contains('modal-backdrop')&&event.target!==buttonEl)return;
   const {action,type,id:recordId}=buttonEl.dataset;
   switch(action){
     case 'open-quick':quickModal();break;
@@ -95,6 +96,6 @@ updateDate();updateProfile();render();setInterval(updateDate,60_000);timerInterv
 try{if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){requestAnimationFrame(()=>{document.body.classList.add('app-entering');window.setTimeout(()=>document.body.classList.remove('app-entering'),1300);});}}catch{}
 window.addEventListener('hashchange',()=>{const page=location.hash.slice(1);if(validPages.includes(page))go(page);});
 window.addEventListener('popstate',()=>{if(modalRoot.innerHTML){closeModal({fromPopstate:true});return;}const page=location.hash.slice(1);if(validPages.includes(page)&&page!==currentPage){currentPage=page;render();window.scrollTo({top:0,behavior:'smooth'});}});
-let waitingWorker=null;if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./service-worker.js').then(reg=>{const offer=w=>{waitingWorker=w;const banner=$('#update-banner');if(banner)banner.hidden=false;};if(reg.waiting)offer(reg.waiting);reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',()=>{if(reg.installing.state==='installed'&&navigator.serviceWorker.controller)offer(reg.installing);}));navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload());}).catch(error=>console.warn('No se pudo registrar el modo instalable.',error));
-checkDueNotifications();document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateDate();rollRecurringBills();checkDueNotifications();}});setInterval(()=>{rollRecurringBills();checkDueNotifications();if(currentPage==='home')render();},60_000);
+let waitingWorker=null;if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./service-worker.js').then(reg=>{const offer=w=>{waitingWorker=w;const banner=$('#update-banner');if(banner)banner.hidden=false;};if(reg.waiting)offer(reg.waiting);reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;const inspect=()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)offer(worker);};worker.addEventListener('statechange',inspect);inspect();});navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload());}).catch(error=>console.warn('No se pudo registrar el modo instalable.',error));
+checkDueNotifications();document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateDate();rollRecurringBills();timerTick();checkDueNotifications();}});setInterval(()=>{rollRecurringBills();checkDueNotifications();if(currentPage==='home')render();},60_000);
 

@@ -1,29 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
   <title id="title">Mi Panel Personal</title>
-  <desc id="desc">Logo violeta y turquesa con un libro abierto y conexiones digitales.</desc>
+  <desc id="desc">Libro abierto violeta y turquesa con circuitos digitales conectados.</desc>
   <defs>
-    <linearGradient id="bg" x1="36" y1="20" x2="475" y2="492" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#20274e"/><stop offset="1" stop-color="#111720"/>
+    <linearGradient id="background" x1="60" y1="28" x2="456" y2="488" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#252c56"/><stop offset="1" stop-color="#101720"/>
     </linearGradient>
-    <linearGradient id="violet" x1="112" y1="142" x2="290" y2="375" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#a3a9ff"/><stop offset="1" stop-color="#7482ff"/>
+    <linearGradient id="violet-page" x1="110" y1="150" x2="256" y2="370" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a4aaff"/><stop offset="1" stop-color="#727eff"/>
     </linearGradient>
-    <linearGradient id="mint" x1="268" y1="183" x2="398" y2="362" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#74f3d7"/><stop offset="1" stop-color="#43d9be"/>
+    <linearGradient id="teal-page" x1="256" y1="150" x2="402" y2="370" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#75f3da"/><stop offset="1" stop-color="#42d7bd"/>
     </linearGradient>
-    <filter id="glow" x="55" y="76" width="402" height="374" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
-      <feGaussianBlur stdDeviation="13"/>
+    <filter id="soft-glow" x="48" y="70" width="416" height="390" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="15"/>
     </filter>
   </defs>
-  <rect width="512" height="512" rx="124" fill="url(#bg)"/>
-  <circle cx="347" cy="212" r="72" fill="#55ead1" opacity=".15" filter="url(#glow)"/>
-  <path d="M256 174c-39-27-91-35-145-27v188c54-8 106 0 145 27 39-27 91-35 145-27V147c-54-8-106 0-145 27Z" fill="#111720" stroke="#394573" stroke-width="17" stroke-linejoin="round"/>
-  <path d="M256 176c-39-27-91-35-145-27v167c55-6 105 3 145 29V176Z" fill="url(#violet)"/>
-  <path d="M256 176c39-27 91-35 145-29v169c-55-6-105 3-145 29V176Z" fill="url(#mint)"/>
-  <path d="M256 178v164" stroke="#172039" stroke-width="13" stroke-linecap="round"/>
-  <path d="m153 193 63 9m-63 32 63 8m80-40 63-9m-63 41 63-8" stroke="#fff" stroke-opacity=".78" stroke-width="11" stroke-linecap="round"/>
-  <circle cx="350" cy="124" r="27" fill="#818cff" stroke="#d8dcff" stroke-width="9"/>
-  <path d="M350 151v30m-37 0h74" stroke="#818cff" stroke-width="12" stroke-linecap="round"/>
-  <circle cx="313" cy="181" r="8" fill="#d8dcff"/><circle cx="387" cy="181" r="8" fill="#d8dcff"/>
-  <path d="m193 296 35 31 54-64" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="512" height="512" rx="112" fill="url(#background)"/>
+  <circle cx="364" cy="152" r="75" fill="#55e2ce" opacity=".16" filter="url(#soft-glow)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#a0a8ff" stroke-width="11" opacity=".95">
+      <path d="M137 166v-38h-34V94H74"/><path d="M170 146v-65h-23"/>
+      <path d="M101 128H76"/><path d="M147 81V59"/>
+    </g>
+    <g stroke="#63e8d1" stroke-width="11" opacity=".95">
+      <path d="M375 149v-25h34V91h36"/><path d="M407 165v-44h30"/>
+      <path d="M445 91h19"/><path d="M437 121V64"/>
+    </g>
+    <g fill="#d9ddff" stroke="none">
+      <circle cx="74" cy="94" r="9"/><circle cx="147" cy="59" r="9"/><circle cx="76" cy="128" r="9"/>
+    </g>
+    <g fill="#c8fff2" stroke="none">
+      <circle cx="445" cy="91" r="9"/><circle cx="437" cy="64" r="9"/><circle cx="464" cy="91" r="9"/>
+    </g>
+  </g>
+  <path d="M256 178c-39-27-90-35-145-27v188c55-8 106 0 145 27 39-27 90-35 145-27V151c-55-8-106 0-145 27Z" fill="#111821" stroke="#3a466f" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M256 180c-37-24-88-31-132-25v153c52-6 96 3 132 27V180Z" fill="url(#violet-page)"/>
+  <path d="M256 180c37-24 88-31 132-25v153c-52-6-96 3-132 27V180Z" fill="url(#teal-page)"/>
+  <path d="M256 181v152" stroke="#20294b" stroke-width="12" stroke-linecap="round"/>
+  <g fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".8">
+    <path d="m148 192 68 10m-68 28 68 9m-68 28 58 8"/>
+    <path d="m364 192-68 10m68 28-68 9m68 28-58 8"/>
+  </g>
+  <g fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M137 336v25h34v28h30" stroke="#a4aaff"/>
+    <path d="M375 336v25h-34v28h-30" stroke="#63e8d1"/>
+  </g>
+  <circle cx="201" cy="389" r="8" fill="#d9ddff"/><circle cx="311" cy="389" r="8" fill="#c8fff2"/>
 </svg>

@@ -1,6 +1,6 @@
-const CACHE_NAME = 'mi-panel-static-v16';
+const CACHE_NAME = 'mi-panel-static-v17';
 const APP_FILES = [
-  './', './index.html', './manifest.json', './icons/panel-192.png', './icons/panel-512.png', './icons/panel-maskable-512.png', './icons/apple-touch-icon.png',
+  './', './index.html', './manifest.json', './icon.svg', './icons/panel-192.png', './icons/panel-512.png', './icons/panel-maskable-512.png', './icons/apple-touch-icon.png',
   './js/load-components.js', './js/modules/01-base-y-datos.js', './js/modules/02-pantallas.js', './js/modules/03-formularios.js', './js/modules/04-interacciones.js',
   './components/header.html',
   './components/bottom-nav.html', './components/overlays.html',
